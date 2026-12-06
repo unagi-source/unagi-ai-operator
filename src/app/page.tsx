@@ -1,69 +1,1097 @@
-import Image from "next/image";
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { db } from "@/lib/firebase";
+import {
+  collection,
+  getDocs,
+  addDoc,
+  query,
+  orderBy,
+} from "firebase/firestore";
+
+type CaseItem = {
+  id: string;
+  major: string;
+  minor: string;
+  subChoice?: string;
+  question: string;
+  answer: string;
+  createdAt?: number;
+};
+
+type MinorItem = {
+  name: string;
+  description?: string;
+  subChoices?: string[];
+};
+
+type MajorConfig = {
+  noMinor?: boolean;
+  minors: MinorItem[];
+};
+
+const STAIN_SUB_CHOICES = [
+  "1 ドリンクなど冷たいもの",
+  "2 汁など熱いもの",
+  "3 タレなど汚れが頑固なもの",
+];
+
+const INITIAL_CATEGORIES: Record<string, MajorConfig> = {
+  接客: {
+    minors: [
+      {
+        name: "食事イレギュラー",
+        description:
+          "ご飯の量・白焼き変更・提供タイミングなど食事内容のイレギュラー対応はこちら",
+      },
+      {
+        name: "テイクイレギュラー",
+        description:
+          "テイクアウトの注文変更・受け渡し・袋や保冷剤などのイレギュラー対応はこちら",
+      },
+      {
+        name: "ドリンクイレギュラー",
+        description:
+          "ドリンクの氷なし・変更・提供遅れなどのイレギュラー対応はこちら",
+      },
+      {
+        name: "特別対応（常連様）",
+        description: "常連様ごとの特別なご案内やご要望への対応はこちら",
+      },
+      {
+        name: "アレルギー対応",
+        description: "食物アレルギーの確認・調理や提供時の注意点はこちら",
+      },
+      {
+        name: "直接席予約に来て受付終了（予約時間外）だった時",
+        description:
+          "ご来店時に席予約の受付終了・予約時間外だった場合の案内はこちら",
+      },
+      {
+        name: "営業終了後の来店",
+        description: "閉店後やラストオーダー後にご来店されたお客様への対応はこちら",
+      },
+      {
+        name: "お忘れ物対応全般",
+        description:
+          "店内でのお忘れ物・落とし物の保管やご連絡・返却対応はこちら",
+      },
+      {
+        name: "マニュアル",
+        description: "基本的な接客フローや言葉遣い・案内マニュアルはこちら",
+      },
+    ],
+  },
+  レジ: {
+    minors: [
+      {
+        name: "レジ機器トラブル",
+        description:
+          "レジ本体の不具合・印字不良・通信エラーなどの対応はこちら",
+      },
+      {
+        name: "伝票の打ち間違い",
+        description: "注文や会計の伝票入力ミス・訂正処理の対応はこちら",
+      },
+      {
+        name: "食事券・割引カード",
+        description:
+          "各種食事券・クーポン・割引カードの利用条件や処理方法はこちら",
+      },
+      {
+        name: "製薬会社イレギュラー",
+        description: "製薬会社関連の請求・領収書・特殊対応はこちら",
+      },
+      {
+        name: "レジ会計トラブル",
+        description:
+          "お釣りの過不足・決済エラー・再会計などのトラブル対応はこちら",
+      },
+      {
+        name: "事前決済トラブル",
+        description:
+          "事前決済済み予約やオンライン決済に関する確認・トラブル対応はこちら",
+      },
+      {
+        name: "マニュアル",
+        description: "レジ締め・精算・基本操作マニュアルはこちら",
+      },
+    ],
+  },
+  電話: {
+    minors: [
+      {
+        name: "予約特別対応（企業）",
+        description:
+          "法人・企業様からの予約や請求・人数変更などの特別対応はこちら",
+      },
+      {
+        name: "コース",
+        description:
+          "コース予約の内容確認・人数変更・キャンセルなどの電話対応はこちら",
+      },
+      {
+        name: "旅行会社",
+        description:
+          "旅行会社からの団体予約・条件変更・確認連絡の対応はこちら",
+      },
+      {
+        name: "真空受注",
+        description:
+          "真空パック商品のご注文・発送日・日持ちなどの電話対応はこちら",
+      },
+      {
+        name: "配達",
+        description: "配達のご注文・エリア・時間指定などの電話対応はこちら",
+      },
+      {
+        name: "時間外の来店",
+        description:
+          "営業時間外・受付時間外のご来店やお問い合わせに関する案内はこちら",
+      },
+      {
+        name: "マニュアル",
+        description:
+          "電話応対の基本フレーズや折り返しルールなどのマニュアルはこちら",
+      },
+    ],
+  },
+  "クレーム・要望・トラブル": {
+    minors: [
+      {
+        name: "提供に30分以上かかる",
+        description:
+          "お料理の提供に30分以上かかる際のお詫び・ご案内対応はこちら",
+      },
+      {
+        name: "異物混入があった",
+        description:
+          "料理や飲み物への異物混入が疑われる・発生した時の初動対応はこちら",
+      },
+      {
+        name: "骨刺さり",
+        description:
+          "うなぎの小骨が刺さった・気になったとのお申し出への対応はこちら",
+      },
+      {
+        name: "衣服を汚してしまった",
+        description:
+          "お客様の衣服を汚してしまった時の対応はこちら（汚れの種類を選択）",
+        subChoices: STAIN_SUB_CHOICES,
+      },
+      {
+        name: "提供した料理についてご意見があった",
+        description:
+          "味・温度・量・見た目など、提供した料理へのご意見・ご指摘への対応はこちら",
+      },
+      {
+        name: "靴の履き間違い",
+        description:
+          "下駄箱や入口での靴の取り違い・履き間違いが発生した時の対応はこちら",
+      },
+      {
+        name: "急病人のの発生（スタッフ、お客様）",
+        description:
+          "お客様またはスタッフの体調不良・急病人発生時の救急・救護対応はこちら",
+      },
+    ],
+  },
+  発注関係: {
+    minors: [
+      {
+        name: "届かない",
+        description:
+          "注文したのに納期を過ぎても届かない、もしくは使用日が迫っているなどでお困りならこちら",
+      },
+      {
+        name: "注文し忘れた",
+        description: "注文忘れで在庫が足りなくなってしまいそうな時はこちら",
+      },
+      {
+        name: "不良品が届いた（破損など）",
+        description:
+          "検品したら割れて届いた、もしくはアマゾンで不良品が届いたなどでお困りならこちら",
+      },
+      {
+        name: "間違えた",
+        description:
+          "大きさが思ったより小さかったや、数量を多く頼み過ぎてしまったなどでお困りならこちら",
+      },
+      {
+        name: "どのくらい頼めばいいか迷った時",
+      },
+    ],
+  },
+  機器トラブル: {
+    minors: [
+      {
+        name: "テック全般",
+        description: "レジ・ハンディのトラブルはこちら",
+      },
+      {
+        name: "エアウェイト",
+        description:
+          "エアウェイトの電話呼び出しが使用できなくなったなどの対応はこちら",
+      },
+      {
+        name: "電話機",
+        description:
+          "電話がならない、取れないなどの電話機に対するトラブルはこちら",
+      },
+      {
+        name: "エアコン",
+        description: "夏場冷房が効かないなど、空調系統のトラブルはこちら",
+      },
+      {
+        name: "ウォッシャー",
+        description: "動かない、お湯が出ないなど、洗い場系のトラブルはこちら",
+      },
+      {
+        name: "その他トラブル、不具合対応前例",
+      },
+    ],
+  },
+  キッチン関係: {
+    noMinor: true,
+    minors: [],
+  },
+  手が空いた時: {
+    minors: [
+      {
+        name: "営業中",
+        description:
+          "営業中、お客様がいる中で手が空いてしまった時",
+      },
+      {
+        name: "準備中",
+        description:
+          "朝の準備が早く終わったなど、お客様がいない状態で手が空いてしまった時",
+      },
+      {
+        name: "営業終了後お帰り待ち",
+        description:
+          "コースお帰り待ちなど、お客様のお帰りを待っている間手が空いてしまった時はこちら",
+      },
+    ],
+  },
+};
+
+const MAJOR_KEYS = Object.keys(INITIAL_CATEGORIES);
+
+function getMinorNames(major: string): string[] {
+  return INITIAL_CATEGORIES[major]?.minors.map((m) => m.name) ?? [];
+}
+
+function findMinorItem(
+  major: string | null,
+  minor: string | null
+): MinorItem | undefined {
+  if (!major || !minor) return undefined;
+  return INITIAL_CATEGORIES[major]?.minors.find((m) => m.name === minor);
+}
 
 export default function Home() {
+  // モード管理: "answer" (答えるモード) | "learn" (学習モード)
+  const [mode, setMode] = useState<"answer" | "learn">("answer");
+
+  // ナビゲーション階層
+  const [selectedMajor, setSelectedMajor] = useState<string | null>(null);
+  const [selectedMinor, setSelectedMinor] = useState<string | null>(null);
+  const [selectedSubChoice, setSelectedSubChoice] = useState<string | null>(
+    null
+  );
+  const [selectedBranch, setSelectedBranch] = useState<
+    "cases" | "consult" | null
+  >(null);
+
+  // 説明文表示用（ホバーまたはタップで表示）
+  const [hoveredMinor, setHoveredMinor] = useState<string | null>(null);
+  const [tappedDescriptionMinor, setTappedDescriptionMinor] = useState<
+    string | null
+  >(null);
+
+  // データベース状態
+  const [cases, setCases] = useState<CaseItem[]>([]);
+  const [isLoadingCases, setIsLoadingCases] = useState<boolean>(true);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [dbError, setDbError] = useState<string | null>(null);
+
+  // 相談チャット用
+  const [inputQuestion, setInputQuestion] = useState("");
+  const [isAskingAI, setIsAskingAI] = useState<boolean>(false);
+  const [chatHistory, setChatHistory] = useState<{ q: string; a: string }[]>([]);
+
+  // 学習モードフォーム用
+  const [learnMajor, setLearnMajor] = useState<string>("接客");
+  const [learnMinor, setLearnMinor] = useState<string>("食事イレギュラー");
+  const [learnSubChoice, setLearnSubChoice] = useState<string>("");
+  const [learnQuestion, setLearnQuestion] = useState("");
+  const [learnAnswer, setLearnAnswer] = useState("");
+  const [savedMessage, setSavedMessage] = useState(false);
+
+  // Firestoreから前例データを取得（空の場合は0件のまま開始）
+  const fetchCases = async () => {
+    setIsLoadingCases(true);
+    setDbError(null);
+    try {
+      const casesRef = collection(db, "cases");
+      const q = query(casesRef, orderBy("createdAt", "desc"));
+      const snapshot = await getDocs(q);
+
+      if (snapshot.empty) {
+        setCases([]);
+      } else {
+        const loaded: CaseItem[] = snapshot.docs.map((docSnap) => {
+          const data = docSnap.data();
+          return {
+            id: docSnap.id,
+            major: data.major || "",
+            minor: data.minor || "",
+            subChoice: data.subChoice || "",
+            question: data.question || "",
+            answer: data.answer || "",
+            createdAt: data.createdAt || 0,
+          };
+        });
+        setCases(loaded);
+      }
+    } catch (err) {
+      console.error("Firestore読み込みエラー:", err);
+      setDbError(
+        "データベースへの接続に失敗しました。.env.local の設定や Firestore のルールを確認してください。"
+      );
+    } finally {
+      setIsLoadingCases(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCases();
+  }, []);
+
+  // トップに戻るリセット処理
+  const resetToTop = () => {
+    setSelectedMajor(null);
+    setSelectedMinor(null);
+    setSelectedSubChoice(null);
+    setSelectedBranch(null);
+    setHoveredMinor(null);
+    setTappedDescriptionMinor(null);
+    setChatHistory([]);
+    setInputQuestion("");
+  };
+
+  // 大枠選択時の遷移（中枠なしなら直接目的分岐へ）
+  const handleSelectMajor = (major: string) => {
+    setSelectedMajor(major);
+    setSelectedSubChoice(null);
+    setTappedDescriptionMinor(null);
+    setHoveredMinor(null);
+    if (INITIAL_CATEGORIES[major]?.noMinor) {
+      setSelectedMinor(major);
+      setSelectedBranch(null);
+    } else {
+      setSelectedMinor(null);
+      setSelectedBranch(null);
+    }
+  };
+
+  // 中枠選択時の遷移
+  const handleSelectMinor = (minorItem: MinorItem) => {
+    setSelectedMinor(minorItem.name);
+    setTappedDescriptionMinor(null);
+    setSelectedSubChoice(null);
+    setSelectedBranch(null);
+  };
+
+  const activeMinorItem = findMinorItem(selectedMajor, selectedMinor);
+  const needsSubChoice = Boolean(
+    activeMinorItem?.subChoices && activeMinorItem.subChoices.length > 0
+  );
+  const canShowBranch =
+    Boolean(selectedMajor && selectedMinor) &&
+    (!needsSubChoice || Boolean(selectedSubChoice));
+
+  // 選択中の大枠・中枠・（あれば）サブ選択に一致する前例を抽出
+  const filteredCases = cases.filter((c) => {
+    if (c.major !== selectedMajor) return false;
+    if (INITIAL_CATEGORIES[selectedMajor || ""]?.noMinor) {
+      return c.minor === selectedMajor || !c.minor;
+    }
+    if (c.minor !== selectedMinor) return false;
+    if (selectedSubChoice && c.subChoice) {
+      return c.subChoice === selectedSubChoice;
+    }
+    return true;
+  });
+
+  // Gemini API を使ったAI主任への相談
+  const handleAskAI = async () => {
+    if (!inputQuestion.trim() || isAskingAI) return;
+
+    const currentQuestion = inputQuestion.trim();
+    setInputQuestion("");
+    setIsAskingAI(true);
+    setDbError(null);
+
+    try {
+      const targetCases = filteredCases.length > 0 ? filteredCases : cases;
+
+      const res = await fetch("/api/consult", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question: currentQuestion,
+          major: selectedMajor,
+          minor: INITIAL_CATEGORIES[selectedMajor || ""]?.noMinor
+            ? ""
+            : selectedMinor,
+          subChoice: selectedSubChoice || "",
+          cases: targetCases,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "回答の取得に失敗しました");
+      }
+
+      setChatHistory((prev) => [
+        ...prev,
+        { q: currentQuestion, a: data.reply },
+      ]);
+    } catch (err) {
+      console.error("AI相談エラー:", err);
+      const message =
+        err instanceof Error
+          ? err.message
+          : "AI主任への相談中にエラーが発生しました。";
+      setChatHistory((prev) => [
+        ...prev,
+        {
+          q: currentQuestion,
+          a: `（エラー）${message}`,
+        },
+      ]);
+    } finally {
+      setIsAskingAI(false);
+    }
+  };
+
+  // ワンタップで学習モードへ引き継ぐ
+  const handleTransferToLearn = (questionText: string) => {
+    const targetMajor = selectedMajor || "接客";
+    const minors = getMinorNames(targetMajor);
+    const targetMinor = INITIAL_CATEGORIES[targetMajor]?.noMinor
+      ? ""
+      : selectedMinor || minors[0] || "";
+    const targetMinorObj = findMinorItem(targetMajor, targetMinor);
+
+    setLearnMajor(targetMajor);
+    setLearnMinor(targetMinor);
+    setLearnSubChoice(
+      targetMinorObj?.subChoices
+        ? selectedSubChoice || targetMinorObj.subChoices[0]
+        : ""
+    );
+    setLearnQuestion(questionText);
+    setLearnAnswer("");
+    setMode("learn");
+  };
+
+  // 学習データのFirestore保存
+  const handleSaveLearn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!learnQuestion.trim() || !learnAnswer.trim() || isSaving) return;
+
+    setIsSaving(true);
+    setDbError(null);
+
+    const timer = setTimeout(() => {
+      setIsSaving(false);
+      setDbError(
+        "保存の応答がタイムアウトしました。Firestoreの「データ」タブに保存されているか確認してください。"
+      );
+    }, 10000);
+
+    try {
+      const now = Date.now();
+      const isNoMinorMajor = Boolean(INITIAL_CATEGORIES[learnMajor]?.noMinor);
+      const newCaseData: Omit<CaseItem, "id"> = {
+        major: learnMajor,
+        minor: isNoMinorMajor ? learnMajor : learnMinor,
+        ...(learnSubChoice ? { subChoice: learnSubChoice } : {}),
+        question: learnQuestion.trim(),
+        answer: learnAnswer.trim(),
+        createdAt: now,
+      };
+
+      const docRef = await addDoc(collection(db, "cases"), newCaseData);
+      const savedItem: CaseItem = { id: docRef.id, ...newCaseData };
+
+      setCases((prev) => [savedItem, ...prev]);
+      setLearnQuestion("");
+      setLearnAnswer("");
+      setSavedMessage(true);
+      setTimeout(() => setSavedMessage(false), 3000);
+    } catch (err) {
+      console.error("Firestore保存エラー:", err);
+      setDbError(
+        "保存中にエラーが発生しました。通信状況やFirestoreの設定を確認してください。"
+      );
+    } finally {
+      clearTimeout(timer);
+      setIsSaving(false);
+    }
+  };
+
+  const learnMinorObj = findMinorItem(learnMajor, learnMinor);
+  const isLearnNoMinor = Boolean(INITIAL_CATEGORIES[learnMajor]?.noMinor);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen bg-[#F5F7FA] text-slate-800 flex flex-col justify-between font-sans">
+      {/* ヘッダー */}
+      <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-10 shadow-sm">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-sky-500 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+            主
+          </div>
+          <div>
+            <h1 className="font-bold text-lg text-slate-800 leading-tight">
+              現場サポート AI主任
+            </h1>
+            <p className="text-xs text-slate-500">
+              {mode === "answer"
+                ? "困ったときはボタンを押してね"
+                : "新しい対応ルールを覚えさせる"}
+            </p>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+
+        {mode === "answer" && selectedMajor && (
+          <button
+            onClick={resetToTop}
+            className="text-sm font-medium text-sky-600 bg-sky-50 hover:bg-sky-100 px-4 py-2 rounded-full transition"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+            最初に戻る
+          </button>
+        )}
+      </header>
+
+      {/* メインエリア */}
+      <main className="flex-1 max-w-3xl w-full mx-auto p-6">
+        {dbError && (
+          <div className="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium">
+            {dbError}
+          </div>
+        )}
+
+        {mode === "answer" ? (
+          <>
+            {/* パンくずリスト（現在の階層表示） */}
+            {selectedMajor && (
+              <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500 mb-6 bg-white px-4 py-2.5 rounded-xl border border-slate-200">
+                <button onClick={resetToTop} className="hover:text-sky-600">
+                  トップ
+                </button>
+                <span>›</span>
+                <button
+                  onClick={() => {
+                    if (INITIAL_CATEGORIES[selectedMajor]?.noMinor) {
+                      setSelectedBranch(null);
+                    } else {
+                      setSelectedMinor(null);
+                      setSelectedSubChoice(null);
+                      setSelectedBranch(null);
+                    }
+                  }}
+                  className="font-semibold text-slate-700 hover:text-sky-600"
+                >
+                  {selectedMajor}
+                </button>
+                {selectedMinor && !INITIAL_CATEGORIES[selectedMajor]?.noMinor && (
+                  <>
+                    <span>›</span>
+                    <button
+                      onClick={() => {
+                        setSelectedSubChoice(null);
+                        setSelectedBranch(null);
+                      }}
+                      className="font-semibold text-slate-700 hover:text-sky-600"
+                    >
+                      {selectedMinor}
+                    </button>
+                  </>
+                )}
+                {selectedSubChoice && (
+                  <>
+                    <span>›</span>
+                    <button
+                      onClick={() => setSelectedBranch(null)}
+                      className="font-semibold text-slate-700 hover:text-sky-600"
+                    >
+                      {selectedSubChoice}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* STEP 1: 大枠選択 */}
+            {!selectedMajor && (
+              <div>
+                <h2 className="text-xl font-bold mb-4 text-slate-700">
+                  どの場面で困っていますか？
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {MAJOR_KEYS.map((major) => (
+                    <button
+                      key={major}
+                      onClick={() => handleSelectMajor(major)}
+                      className="bg-white hover:bg-sky-50 active:scale-[0.99] border border-slate-200 hover:border-sky-300 rounded-2xl p-6 text-left shadow-sm transition flex items-center justify-between group"
+                    >
+                      <div>
+                        <span className="text-lg font-bold text-slate-800 group-hover:text-sky-700 block">
+                          {major}
+                        </span>
+                        {INITIAL_CATEGORIES[major]?.noMinor && (
+                          <span className="text-xs text-slate-400 mt-1 block">
+                            選択後すぐに前例・AI相談へ進みます
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-slate-400 group-hover:text-sky-500 text-xl">
+                        →
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* STEP 2: 中枠選択 */}
+            {selectedMajor &&
+              !INITIAL_CATEGORIES[selectedMajor]?.noMinor &&
+              !selectedMinor && (
+                <div>
+                  <h2 className="text-xl font-bold mb-2 text-slate-700">
+                    「{selectedMajor}」のどれに近いですか？
+                  </h2>
+                  <p className="text-xs text-slate-500 mb-4">
+                    ※ PCではカーソルを合わせるか「説明」を押すと、スマホでは「説明」をタップすると詳細が表示されます
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {INITIAL_CATEGORIES[selectedMajor].minors.map(
+                      (minorItem) => {
+                        const showDesc =
+                          hoveredMinor === minorItem.name ||
+                          tappedDescriptionMinor === minorItem.name;
+
+                        return (
+                          <div
+                            key={minorItem.name}
+                            onMouseEnter={() => {
+                              if (minorItem.description) {
+                                setHoveredMinor(minorItem.name);
+                              }
+                            }}
+                            onMouseLeave={() => {
+                              if (hoveredMinor === minorItem.name) {
+                                setHoveredMinor(null);
+                              }
+                            }}
+                            className="bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 rounded-2xl p-5 shadow-sm transition flex flex-col justify-between gap-3"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <button
+                                onClick={() => handleSelectMinor(minorItem)}
+                                className="text-left flex-1 group"
+                              >
+                                <span className="text-base font-bold text-slate-800 group-hover:text-sky-700 block">
+                                  {minorItem.name}
+                                </span>
+                              </button>
+
+                              {minorItem.description && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setTappedDescriptionMinor((prev) =>
+                                      prev === minorItem.name
+                                        ? null
+                                        : minorItem.name
+                                    );
+                                  }}
+                                  className="text-xs font-medium text-sky-600 bg-sky-50 hover:bg-sky-100 px-2.5 py-1 rounded-full shrink-0 transition"
+                                >
+                                  説明
+                                </button>
+                              )}
+                            </div>
+
+                            {minorItem.description && showDesc && (
+                              <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl p-3 leading-relaxed">
+                                {minorItem.description}
+                              </p>
+                            )}
+
+                            <button
+                              onClick={() => handleSelectMinor(minorItem)}
+                              className="flex items-center justify-between text-xs font-semibold text-slate-500 hover:text-sky-700 pt-1"
+                            >
+                              <span>
+                                {minorItem.subChoices
+                                  ? "汚れの種類を選ぶ"
+                                  : "この項目で進む"}
+                              </span>
+                              <span className="text-base">→</span>
+                            </button>
+                          </div>
+                        );
+                      }
+                    )}
+                  </div>
+                </div>
+              )}
+
+            {/* STEP 2.5: 3択サブ選択（「衣服を汚してしまった」など） */}
+            {selectedMajor &&
+              selectedMinor &&
+              needsSubChoice &&
+              !selectedSubChoice && (
+                <div>
+                  <h2 className="text-xl font-bold mb-2 text-slate-700">
+                    「{selectedMinor}」— 汚れの種類を選んでください
+                  </h2>
+                  <p className="text-sm text-slate-500 mb-4">
+                    状況に合った対応を確認するために選択してください。
+                  </p>
+                  <div className="grid grid-cols-1 gap-3">
+                    {activeMinorItem?.subChoices?.map((choice) => (
+                      <button
+                        key={choice}
+                        onClick={() => setSelectedSubChoice(choice)}
+                        className="bg-white hover:bg-sky-50 active:scale-[0.99] border border-slate-200 hover:border-sky-300 rounded-2xl p-5 text-left shadow-sm transition flex items-center justify-between group"
+                      >
+                        <span className="text-base font-bold text-slate-800 group-hover:text-sky-700">
+                          {choice}
+                        </span>
+                        <span className="text-slate-400 group-hover:text-sky-500 text-xl">
+                          →
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+            {/* STEP 3: 目的分岐（ワンクッション） */}
+            {canShowBranch && !selectedBranch && (
+              <div>
+                <h2 className="text-xl font-bold mb-4 text-slate-700">
+                  どうしたいですか？
+                </h2>
+                <div className="grid grid-cols-1 gap-4">
+                  <button
+                    onClick={() => setSelectedBranch("cases")}
+                    className="bg-white hover:bg-sky-50 border-2 border-sky-200 rounded-2xl p-6 text-left shadow-sm transition"
+                  >
+                    <div className="text-lg font-bold text-sky-700 mb-1">
+                      ① 前例を見る
+                    </div>
+                    <p className="text-sm text-slate-600">
+                      {isLoadingCases
+                        ? "データを読み込み中..."
+                        : `過去に同じようなケースがあったか確認します（登録件数：${filteredCases.length}件）`}
+                    </p>
+                  </button>
+
+                  <button
+                    onClick={() => setSelectedBranch("consult")}
+                    className="bg-white hover:bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-6 text-left shadow-sm transition"
+                  >
+                    <div className="text-lg font-bold text-emerald-700 mb-1">
+                      ② 具体的な状況を伝えて対応を聞く
+                    </div>
+                    <p className="text-sm text-slate-600">
+                      今起きていることを入力して、AI主任にアドバイスをもらいます
+                    </p>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* STEP 4-A: 前例一覧 */}
+            {selectedBranch === "cases" && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-bold text-slate-700">
+                    登録されている前例・対応方法
+                  </h2>
+                  <button
+                    onClick={() => setSelectedBranch("consult")}
+                    className="text-sm text-emerald-600 font-semibold hover:underline"
+                  >
+                    見つからないのでAIに聞く →
+                  </button>
+                </div>
+
+                {isLoadingCases ? (
+                  <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 text-slate-500">
+                    データベースから前例を読み込んでいます...
+                  </div>
+                ) : filteredCases.length === 0 ? (
+                  <div className="bg-white rounded-2xl p-8 text-center border border-slate-200">
+                    <p className="text-slate-500 mb-4">
+                      この項目の前例はまだ登録されていません。
+                    </p>
+                    <button
+                      onClick={() => setSelectedBranch("consult")}
+                      className="bg-sky-500 text-white font-bold px-6 py-3 rounded-xl hover:bg-sky-600 transition"
+                    >
+                      AIに相談してみる
+                    </button>
+                  </div>
+                ) : (
+                  filteredCases.map((item) => (
+                    <div
+                      key={item.id}
+                      className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3"
+                    >
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="inline-block bg-slate-100 text-slate-600 text-xs font-bold px-3 py-1 rounded-full">
+                          ケース
+                        </span>
+                        {item.subChoice && (
+                          <span className="inline-block bg-sky-50 text-sky-700 text-xs font-semibold px-3 py-1 rounded-full">
+                            {item.subChoice}
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-bold text-slate-800 text-base">
+                        Q. {item.question}
+                      </p>
+                      <div className="bg-sky-50/70 rounded-xl p-4 text-slate-700 whitespace-pre-line leading-relaxed border border-sky-100">
+                        {item.answer}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+
+            {/* STEP 4-B: AI相談画面（LINE風チャット） */}
+            {selectedBranch === "consult" && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                  <p className="text-sm text-slate-600 mb-3">
+                    どんな状況か教えてください（例：「うな重竹を全て白焼にして欲しいと言われた」）
+                  </p>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={inputQuestion}
+                      onChange={(e) => setInputQuestion(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleAskAI()}
+                      placeholder="ここに状況を入力..."
+                      disabled={isAskingAI}
+                      className="flex-1 border border-slate-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:border-sky-500 disabled:bg-slate-100"
+                    />
+                    <button
+                      onClick={handleAskAI}
+                      disabled={isAskingAI}
+                      className="bg-sky-500 hover:bg-sky-600 disabled:bg-slate-300 text-white font-bold px-6 py-3 rounded-xl transition shrink-0"
+                    >
+                      {isAskingAI ? "考え中..." : "聞く"}
+                    </button>
+                  </div>
+                </div>
+
+                {/* 会話ログ */}
+                <div className="space-y-4">
+                  {chatHistory.map((chat, idx) => (
+                    <div key={idx} className="space-y-3">
+                      <div className="flex justify-end">
+                        <div className="bg-emerald-500 text-white rounded-2xl rounded-tr-sm px-5 py-3 max-w-[80%] shadow-sm">
+                          {chat.q}
+                        </div>
+                      </div>
+                      <div className="flex flex-col items-start gap-2">
+                        <div className="bg-white border border-slate-200 text-slate-800 rounded-2xl rounded-tl-sm px-5 py-4 max-w-[85%] shadow-sm whitespace-pre-line leading-relaxed">
+                          {chat.a}
+                        </div>
+                        <button
+                          onClick={() => handleTransferToLearn(chat.q)}
+                          className="text-xs text-slate-500 hover:text-sky-600 bg-white border border-slate-200 px-3 py-1.5 rounded-full shadow-sm transition"
+                        >
+                          ＋ この質問の正しい対応をAIに覚えさせる
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          /* 学習モード画面（フォーム入力型） */
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+            <h2 className="text-xl font-bold text-slate-800 mb-2">
+              新しい対応・ルールを覚えさせる
+            </h2>
+            <p className="text-sm text-slate-500 mb-6">
+              ここで登録した内容は、すぐに現場のスタッフが見られるようになります。
+            </p>
+
+            {savedMessage && (
+              <div className="mb-6 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl font-medium">
+                登録しました！「答えるモード」からすぐに確認できます。
+              </div>
+            )}
+
+            <form onSubmit={handleSaveLearn} className="space-y-5">
+              <div
+                className={`grid grid-cols-1 ${
+                  isLearnNoMinor ? "" : "sm:grid-cols-2"
+                } gap-4`}
+              >
+                <div>
+                  <label className="block text-sm font-bold text-slate-700 mb-1">
+                    ① 大枠を選ぶ
+                  </label>
+                  <select
+                    value={learnMajor}
+                    onChange={(e) => {
+                      const newMajor = e.target.value;
+                      setLearnMajor(newMajor);
+                      if (INITIAL_CATEGORIES[newMajor]?.noMinor) {
+                        setLearnMinor("");
+                        setLearnSubChoice("");
+                      } else {
+                        const firstMinor =
+                          INITIAL_CATEGORIES[newMajor]?.minors[0];
+                        setLearnMinor(firstMinor?.name || "");
+                        setLearnSubChoice(firstMinor?.subChoices?.[0] || "");
+                      }
+                    }}
+                    className="w-full border border-slate-300 rounded-xl px-4 py-3 bg-white"
+                  >
+                    {MAJOR_KEYS.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {!isLearnNoMinor && (
+                  <div>
+                    <label className="block text-sm font-bold text-slate-700 mb-1">
+                      ② 中枠を選ぶ
+                    </label>
+                    <select
+                      value={learnMinor}
+                      onChange={(e) => {
+                        const newMinorName = e.target.value;
+                        setLearnMinor(newMinorName);
+                        const found = findMinorItem(learnMajor, newMinorName);
+                        setLearnSubChoice(found?.subChoices?.[0] || "");
+                      }}
+                      className="w-full border border-slate-300 rounded-xl px-4 py-3 bg-white"
+                    >
+                      {INITIAL_CATEGORIES[learnMajor]?.minors.map((min) => (
+                        <option key={min.name} value={min.name}>
+                          {min.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {learnMinorObj?.subChoices &&
+                learnMinorObj.subChoices.length > 0 && (
+                  <div>
+                    <label className="block text-sm font-bold text-slate-700 mb-1">
+                      汚れの種類を選ぶ
+                    </label>
+                    <select
+                      value={learnSubChoice}
+                      onChange={(e) => setLearnSubChoice(e.target.value)}
+                      className="w-full border border-slate-300 rounded-xl px-4 py-3 bg-white"
+                    >
+                      {learnMinorObj.subChoices.map((choice) => (
+                        <option key={choice} value={choice}>
+                          {choice}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-1">
+                  ③ どんな質問・ケースが来た時？
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={learnQuestion}
+                  onChange={(e) => setLearnQuestion(e.target.value)}
+                  placeholder="例：うな重竹を全て白焼にして欲しいと言われた"
+                  className="w-full border border-slate-300 rounded-xl px-4 py-3"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-1">
+                  ④ どう対応すればいい？（主任のアドバイス）
+                </label>
+                <textarea
+                  required
+                  rows={4}
+                  value={learnAnswer}
+                  onChange={(e) => setLearnAnswer(e.target.value)}
+                  placeholder="例：焼き手が対応できるならそのままの値段で受けて大丈夫です。お客様には..."
+                  className="w-full border border-slate-300 rounded-xl px-4 py-3"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="w-full bg-sky-500 hover:bg-sky-600 disabled:bg-slate-300 text-white font-bold py-4 rounded-xl shadow-sm transition text-base"
+              >
+                {isSaving
+                  ? "データベースに保存中..."
+                  : "この内容をAIに覚えさせる"}
+              </button>
+            </form>
+          </div>
+        )}
       </main>
+
+      {/* フッター（モード切り替え） */}
+      <footer className="bg-white border-t border-slate-200 px-6 py-3 flex justify-center">
+        <button
+          onClick={() => setMode(mode === "answer" ? "learn" : "answer")}
+          className="text-xs text-slate-400 hover:text-slate-600 flex items-center gap-1.5 py-1 px-3 rounded-lg hover:bg-slate-100 transition"
+        >
+          {mode === "answer" ? (
+            <>
+              <span>⚙️</span>
+              <span>学習モードに切り替える（知識の追加）</span>
+            </>
+          ) : (
+            <>
+              <span>💬</span>
+              <span>通常の「答えるモード」に戻る</span>
+            </>
+          )}
+        </button>
+      </footer>
     </div>
   );
 }
