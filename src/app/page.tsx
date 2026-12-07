@@ -292,7 +292,7 @@ function findMinorItem(
 }
 
 export default function Home() {
-  // モード管理: "answer" (答えるモード) | "learn" (学習モード)
+  // モード管理: "answer" (前例／答えるモード) | "learn" (学習モード)
   const [mode, setMode] = useState<"answer" | "learn">("answer");
 
   // ナビゲーション階層
@@ -549,38 +549,99 @@ export default function Home() {
   const learnMinorObj = findMinorItem(learnMajor, learnMinor);
   const isLearnNoMinor = Boolean(INITIAL_CATEGORIES[learnMajor]?.noMinor);
 
+  // 現在の状態に応じたキャラクター表情（仮表示ラベル）と吹き出し文言
+  const mainCharacterName = mode === "answer" ? "うなジュウ" : "うなどん";
+  const accentCharacterName = mode === "answer" ? "うなどん" : "うなジュウ";
+
+  const currentExpressionLabel = dbError
+    ? "悲しむ"
+    : isLoadingCases || isAskingAI || isSaving
+    ? "考える"
+    : savedMessage
+    ? "喜ぶ"
+    : "案内する";
+
+  const hoveredOrTappedMinorObj = findMinorItem(
+    selectedMajor,
+    tappedDescriptionMinor || hoveredMinor
+  );
+
+  const bubbleMessage = dbError
+    ? "ちょっと通信や設定でつまずいちゃったみたい。落ち着いて確認しようね。"
+    : mode === "learn"
+    ? savedMessage
+      ? "ばっちり覚えられたよ！現場でもすぐ確認できるからね。"
+      : "新しい対応ルールを覚えさせる画面だよ。現場で迷わないように残しておこう！"
+    : selectedBranch === "cases"
+    ? isLoadingCases
+      ? "過去に同じようなケースがあったか確認します..."
+      : filteredCases.length > 0
+      ? "似たケースの前例が見つかったよ！対応の手順を確認してみてね。"
+      : "まだ登録されていないみたい。必要ならAIに相談してみよう！"
+    : selectedBranch === "consult"
+    ? isAskingAI
+      ? "状況を整理して最適な対応を考えているよ..."
+      : "今起きている状況を教えてね。一緒に落ち着いて対応を考えよう！"
+    : hoveredOrTappedMinorObj?.description
+    ? hoveredOrTappedMinorObj.description
+    : selectedMinor && !INITIAL_CATEGORIES[selectedMajor || ""]?.noMinor
+    ? `「${selectedMinor}」を選んだね。状況に合った進め方を選んでみてね。`
+    : selectedMajor
+    ? `「${selectedMajor}」の場面だね。一番近い項目を選んでみよう！`
+    : "どんなことにおこまりですか？困ったときは落ち着いて場面を選んでね。";
+
+  const headerTitle =
+    mode === "learn"
+      ? "学習モード"
+      : selectedMinor && !INITIAL_CATEGORIES[selectedMajor || ""]?.noMinor
+      ? selectedMinor
+      : selectedMajor
+      ? selectedMajor
+      : "現場サポート AI主任";
+
   return (
     <div className="min-h-screen bg-[#F5F7FA] text-slate-800 flex flex-col justify-between font-sans">
-      {/* ヘッダー */}
-      <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-10 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-sky-500 text-white flex items-center justify-center font-bold text-lg shadow-sm">
-            主
+      {/* 上部3枠固定バー（左：ホームに戻る／中央：題名／右：モード切り替え） */}
+      <header className="bg-white border-b border-slate-200 px-4 py-3 sticky top-0 z-20 shadow-sm">
+        <div className="max-w-5xl mx-auto grid grid-cols-3 items-center gap-2">
+          {/* 左枠：ホームに戻る */}
+          <div className="flex justify-start">
+            <button
+              type="button"
+              onClick={() => {
+                setMode("answer");
+                resetToTop();
+              }}
+              className="text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-4 py-2.5 rounded-xl transition truncate"
+            >
+              ホームに戻る
+            </button>
           </div>
-          <div>
-            <h1 className="font-bold text-lg text-slate-800 leading-tight">
-              現場サポート AI主任
+
+          {/* 中央枠：題名 */}
+          <div className="text-center px-1">
+            <h1 className="font-bold text-base sm:text-lg text-slate-800 truncate">
+              {headerTitle}
             </h1>
-            <p className="text-xs text-slate-500">
-              {mode === "answer"
-                ? "困ったときはボタンを押してね"
-                : "新しい対応ルールを覚えさせる"}
-            </p>
+          </div>
+
+          {/* 右枠：モード切り替え */}
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() =>
+                setMode((prev) => (prev === "answer" ? "learn" : "answer"))
+              }
+              className="text-sm font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-4 py-2.5 rounded-xl transition truncate"
+            >
+              {mode === "answer" ? "学習モードへ" : "前例モードへ"}
+            </button>
           </div>
         </div>
-
-        {mode === "answer" && selectedMajor && (
-          <button
-            onClick={resetToTop}
-            className="text-sm font-medium text-sky-600 bg-sky-50 hover:bg-sky-100 px-4 py-2 rounded-full transition"
-          >
-            最初に戻る
-          </button>
-        )}
       </header>
 
-      {/* メインエリア */}
-      <main className="flex-1 max-w-3xl w-full mx-auto p-6">
+      {/* 中央メインエリア */}
+      <main className="flex-1 max-w-4xl w-full mx-auto px-6 pt-5 pb-36">
         {dbError && (
           <div className="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium">
             {dbError}
@@ -679,7 +740,7 @@ export default function Home() {
                     「{selectedMajor}」のどれに近いですか？
                   </h2>
                   <p className="text-xs text-slate-500 mb-4">
-                    ※ PCではカーソルを合わせるか「説明」を押すと、スマホでは「説明」をタップすると詳細が表示されます
+                    ※ 「説明」をタップすると下の吹き出しやカードに詳細が表示されます
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {INITIAL_CATEGORIES[selectedMajor].minors.map(
@@ -787,7 +848,7 @@ export default function Home() {
                 </div>
               )}
 
-            {/* STEP 3: 目的分岐（ワンクッション） */}
+            {/* STEP 3: 目的分岐 */}
             {canShowBranch && !selectedBranch && (
               <div>
                 <h2 className="text-xl font-bold mb-4 text-slate-700">
@@ -882,7 +943,7 @@ export default function Home() {
               </div>
             )}
 
-            {/* STEP 4-B: AI相談画面（LINE風チャット） */}
+            {/* STEP 4-B: AI相談画面 */}
             {selectedBranch === "consult" && (
               <div className="space-y-6">
                 <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
@@ -909,7 +970,6 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* 会話ログ */}
                 <div className="space-y-4">
                   {chatHistory.map((chat, idx) => (
                     <div key={idx} className="space-y-3">
@@ -936,7 +996,7 @@ export default function Home() {
             )}
           </>
         ) : (
-          /* 学習モード画面（フォーム入力型） */
+          /* 学習モード画面 */
           <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
             <h2 className="text-xl font-bold text-slate-800 mb-2">
               新しい対応・ルールを覚えさせる
@@ -947,7 +1007,7 @@ export default function Home() {
 
             {savedMessage && (
               <div className="mb-6 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl font-medium">
-                登録しました！「答えるモード」からすぐに確認できます。
+                登録しました！「前例モード」からすぐに確認できます。
               </div>
             )}
 
@@ -1073,24 +1133,33 @@ export default function Home() {
         )}
       </main>
 
-      {/* フッター（モード切り替え） */}
-      <footer className="bg-white border-t border-slate-200 px-6 py-3 flex justify-center">
-        <button
-          onClick={() => setMode(mode === "answer" ? "learn" : "answer")}
-          className="text-xs text-slate-400 hover:text-slate-600 flex items-center gap-1.5 py-1 px-3 rounded-lg hover:bg-slate-100 transition"
-        >
-          {mode === "answer" ? (
-            <>
-              <span>⚙️</span>
-              <span>学習モードに切り替える（知識の追加）</span>
-            </>
-          ) : (
-            <>
-              <span>💬</span>
-              <span>通常の「答えるモード」に戻る</span>
-            </>
-          )}
-        </button>
+      {/* 下部固定エリア：左にキャラクター（仮表示）、右に横長吹き出し */}
+      <footer className="bg-white/95 backdrop-blur border-t border-slate-200 px-5 py-3 sticky bottom-0 z-20 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]">
+        <div className="max-w-5xl mx-auto flex items-center gap-4">
+          {/* キャラクターエリア（前例モードはうなジュウ主役、学習モードはうなどん主役） */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="w-16 h-16 rounded-2xl bg-amber-50 border-2 border-amber-200 flex flex-col items-center justify-center text-center px-1 shadow-xs">
+              <span className="text-[10px] font-bold text-amber-700">
+                {mainCharacterName}
+              </span>
+              <span className="text-xs font-extrabold text-slate-800 mt-0.5">
+                {currentExpressionLabel}
+              </span>
+            </div>
+
+            {/* アクセントキャラ（控えめ表示） */}
+            <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-500">
+              {accentCharacterName}
+            </div>
+          </div>
+
+          {/* 右側：常時表示の吹き出し */}
+          <div className="flex-1 bg-sky-50/80 border border-sky-200 rounded-2xl px-4 py-3 min-h-[64px] flex items-center">
+            <p className="text-sm text-slate-700 leading-relaxed">
+              {bubbleMessage}
+            </p>
+          </div>
+        </div>
       </footer>
     </div>
   );
