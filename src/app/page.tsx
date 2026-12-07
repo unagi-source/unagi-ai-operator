@@ -305,7 +305,7 @@ export default function Home() {
     "cases" | "consult" | null
   >(null);
 
-  // 説明文表示用（ホバーまたはタップで表示）
+  // 説明文表示用（ホバーまたはタップで下部吹き出しに表示）
   const [hoveredMinor, setHoveredMinor] = useState<string | null>(null);
   const [tappedDescriptionMinor, setTappedDescriptionMinor] = useState<
     string | null
@@ -740,15 +740,11 @@ export default function Home() {
                     「{selectedMajor}」のどれに近いですか？
                   </h2>
                   <p className="text-xs text-slate-500 mb-4">
-                    ※ 「説明」をタップすると下の吹き出しやカードに詳細が表示されます
+                    ※ 「説明」をタップすると下の吹き出しに詳細が表示されます
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {INITIAL_CATEGORIES[selectedMajor].minors.map(
                       (minorItem) => {
-                        const showDesc =
-                          hoveredMinor === minorItem.name ||
-                          tappedDescriptionMinor === minorItem.name;
-
                         return (
                           <div
                             key={minorItem.name}
@@ -791,12 +787,6 @@ export default function Home() {
                                 </button>
                               )}
                             </div>
-
-                            {minorItem.description && showDesc && (
-                              <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl p-3 leading-relaxed">
-                                {minorItem.description}
-                              </p>
-                            )}
 
                             <button
                               onClick={() => handleSelectMinor(minorItem)}
