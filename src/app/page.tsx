@@ -549,7 +549,7 @@ export default function Home() {
   const learnMinorObj = findMinorItem(learnMajor, learnMinor);
   const isLearnNoMinor = Boolean(INITIAL_CATEGORIES[learnMajor]?.noMinor);
 
-  // 現在の状態に応じたキャラクター表情（仮表示ラベル）と吹き出し文言
+  // 現在の状態に応じたキャラクター表情と吹き出し文言
   const mainCharacterName = mode === "answer" ? "うなジュウ" : "うなどん";
   const accentCharacterName = mode === "answer" ? "うなどん" : "うなジュウ";
 
@@ -561,38 +561,46 @@ export default function Home() {
     ? "喜ぶ"
     : "案内する";
 
+  const mainCharacterKey = mode === "answer" ? "unaju" : "unadon";
+
+  const characterPoseKey = dbError
+    ? "sad"
+    : isLoadingCases || isAskingAI || isSaving
+    ? "think"
+    : savedMessage
+    ? "happy"
+    : "guide";
+
+  const characterImageSrc = `/characters/${mainCharacterKey}-${characterPoseKey}.png`;
+
   const hoveredOrTappedMinorObj = findMinorItem(
     selectedMajor,
     tappedDescriptionMinor || hoveredMinor
   );
 
   const bubbleMessage = dbError
-    ? "通信中です"
+    ? "ちょっと通信や設定でつまずいちゃったみたい。落ち着いて確認しようね。"
     : mode === "learn"
     ? savedMessage
-      ? "登録しました！新しく残してくれたルール、これから現場でしっかり役立つね。"
-      : isSaving
-      ? "登録中です。ちょっとだけお待ちください。"
-      : "新しい対応ルールを覚えさせる画面です。現場で迷わないように、分かりやすく残しておこう！"
+      ? "ばっちり覚えられたよ！現場でもすぐ確認できるからね。"
+      : "新しい対応ルールを覚えさせる画面だよ。現場で迷わないように残しておこう！"
     : selectedBranch === "cases"
     ? isLoadingCases
-      ? "過去の記録を探しています。"
+      ? "過去に同じようなケースがあったか確認します..."
       : filteredCases.length > 0
-      ? `前例が${filteredCases.length}件見つかりました！対応の流れを確認して、現場の状況に合わせて使ってみましょう。`
-      : "この項目の前例はまだありません。右の相談から今の状況を教えてくれれば一緒に考えられるよ！"
+      ? "似たケースの前例が見つかったよ！対応の手順を確認してみてね。"
+      : "まだ登録されていないみたい。必要ならAIに相談してみよう！"
     : selectedBranch === "consult"
     ? isAskingAI
-      ? "状況を整理中、、、少し待っててね。"
-      : chatHistory.length > 0
-      ? "回答が出ました！もし『これは大事だな』と思ったら、学習モードに覚えさせておくと次から安心です。"
-      : "今起きている状況をそのまま入力してみましょう。短くても大丈夫です！"
+      ? "状況を整理して最適な対応を考えているよ..."
+      : "今起きている状況を教えてね。一緒に落ち着いて対応を考えよう！"
     : hoveredOrTappedMinorObj?.description
-    ? `${hoveredOrTappedMinorObj.description}（この項目で進むときは、カードをタップしてね）`
+    ? hoveredOrTappedMinorObj.description
     : selectedMinor && !INITIAL_CATEGORIES[selectedMajor || ""]?.noMinor
-    ? `「${selectedMinor}」を選んだね。まずは過去の前例を見るか、今の状況を伝えるか選んでみよう！`
+    ? `「${selectedMinor}」を選んだね。状況に合った進め方を選んでみてね。`
     : selectedMajor
-    ? `「${selectedMajor}」の場面だね。一番近い項目を選ぶと、下の吹き出しに説明も出せるよ。`
-    : "どんなことにおこまりですか？忙しいときや焦るときほど、ひと呼吸おいて場面を選んでみようね。";
+    ? `「${selectedMajor}」の場面だね。一番近い項目を選んでみよう！`
+    : "どんなことにおこまりですか？困ったときは落ち着いて場面を選んでね。";
 
   const headerTitle =
     mode === "learn"
@@ -1127,18 +1135,17 @@ export default function Home() {
         )}
       </main>
 
-      {/* 下部固定エリア：左にキャラクター（仮表示）、右に横長吹き出し */}
+      {/* 下部固定エリア：左にキャラクター、右に横長吹き出し */}
       <footer className="bg-white/95 backdrop-blur border-t border-slate-200 px-5 py-3 sticky bottom-0 z-20 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]">
         <div className="max-w-5xl mx-auto flex items-center gap-4">
           {/* キャラクターエリア（前例モードはうなジュウ主役、学習モードはうなどん主役） */}
           <div className="flex items-center gap-2 shrink-0">
-            <div className="w-16 h-16 rounded-2xl bg-amber-50 border-2 border-amber-200 flex flex-col items-center justify-center text-center px-1 shadow-xs">
-              <span className="text-[10px] font-bold text-amber-700">
-                {mainCharacterName}
-              </span>
-              <span className="text-xs font-extrabold text-slate-800 mt-0.5">
-                {currentExpressionLabel}
-              </span>
+            <div className="w-20 h-20 rounded-2xl bg-amber-50 border-2 border-amber-200 flex items-center justify-center p-1 shadow-xs overflow-hidden">
+              <img
+                src={characterImageSrc}
+                alt={`${mainCharacterName}（${currentExpressionLabel}）`}
+                className="w-full h-full object-contain"
+              />
             </div>
 
             {/* アクセントキャラ（控えめ表示） */}
