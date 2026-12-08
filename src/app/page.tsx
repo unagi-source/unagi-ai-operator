@@ -291,6 +291,11 @@ function findMinorItem(
   return INITIAL_CATEGORIES[major]?.minors.find((m) => m.name === minor);
 }
 
+const SOFT_ROUND_FONT_STYLE: React.CSSProperties = {
+  fontFamily:
+    '"Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "BIZ UDPGothic", sans-serif',
+};
+
 export default function Home() {
   // モード管理: "answer" (前例／答えるモード) | "learn" (学習モード)
   const [mode, setMode] = useState<"answer" | "learn">("answer");
@@ -546,12 +551,14 @@ export default function Home() {
     }
   };
 
-const learnMinorObj = findMinorItem(learnMajor, learnMinor);
+  const learnMinorObj = findMinorItem(learnMajor, learnMinor);
   const isLearnNoMinor = Boolean(INITIAL_CATEGORIES[learnMajor]?.noMinor);
 
   // 現在の状態に応じたキャラクター表情と吹き出し文言
-  const mainCharacterName = mode === "answer" ? "ウナジュウ" : "うなどん";
-  const accentCharacterName = mode === "answer" ? "うなどん" : "ウナジュウ";
+  const mainCharacterBadgeLabel =
+    mode === "answer" ? "前例ーうなジュウ" : "学習ーうなどん";
+  const mainCharacterName = mode === "answer" ? "うなジュウ" : "うなどん";
+  const accentCharacterName = mode === "answer" ? "うなどん" : "うなジュウ";
   const mainCharacterKey = mode === "answer" ? "unaju" : "unadon";
 
   const isSelectingBranch =
@@ -645,9 +652,12 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
       : "現場サポート AI主任";
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] text-slate-800 flex flex-col justify-between font-sans">
+    <div
+      style={SOFT_ROUND_FONT_STYLE}
+      className="min-h-screen bg-[#FFFDF9] text-[#4A3728] flex flex-col justify-between"
+    >
       {/* 上部3枠固定バー（左：ホームに戻る／中央：題名／右：モード切り替え） */}
-      <header className="bg-white border-b border-slate-200 px-4 py-3 sticky top-0 z-20 shadow-sm">
+      <header className="bg-[#FFF9EE]/95 border-b-2 border-[#EAD8BE] px-4 py-3 sticky top-0 z-20 shadow-xs">
         <div className="max-w-5xl mx-auto grid grid-cols-3 items-center gap-2">
           {/* 左枠：ホームに戻る */}
           <div className="flex justify-start">
@@ -657,7 +667,7 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
                 setMode("answer");
                 resetToTop();
               }}
-              className="text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-4 py-2.5 rounded-xl transition truncate"
+              className="text-sm font-bold text-[#6E4B2A] bg-[#F7E8D0] hover:bg-[#EFE0C4] border-2 border-[#DEC49E] px-4 py-2.5 rounded-2xl transition truncate"
             >
               ホームに戻る
             </button>
@@ -665,7 +675,7 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
 
           {/* 中央枠：題名 */}
           <div className="text-center px-1">
-            <h1 className="font-bold text-base sm:text-lg text-slate-800 truncate">
+            <h1 className="font-bold text-base sm:text-lg text-[#4A3728] truncate">
               {headerTitle}
             </h1>
           </div>
@@ -677,7 +687,7 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
               onClick={() =>
                 setMode((prev) => (prev === "answer" ? "learn" : "answer"))
               }
-              className="text-sm font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-4 py-2.5 rounded-xl transition truncate"
+              className="text-sm font-bold text-[#8A4618] bg-[#FFE8CC] hover:bg-[#FFDCAD] border-2 border-[#E7B57C] px-4 py-2.5 rounded-2xl transition truncate"
             >
               {mode === "answer" ? "学習モードへ" : "前例モードへ"}
             </button>
@@ -688,7 +698,7 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
       {/* 中央メインエリア */}
       <main className="flex-1 max-w-4xl w-full mx-auto px-6 pt-5 pb-36">
         {dbError && (
-          <div className="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium">
+          <div className="mb-6 bg-[#FFF0EC] border-2 border-[#F3B7A8] text-[#9E3B28] px-4 py-3 rounded-2xl text-sm font-medium">
             {dbError}
           </div>
         )}
@@ -697,8 +707,11 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
           <>
             {/* パンくずリスト（現在の階層表示） */}
             {selectedMajor && (
-              <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500 mb-6 bg-white px-4 py-2.5 rounded-xl border border-slate-200">
-                <button onClick={resetToTop} className="hover:text-sky-600">
+              <div className="flex flex-wrap items-center gap-2 text-sm text-[#8B6B4F] mb-6 bg-[#FFF9EE] px-4 py-2.5 rounded-2xl border-2 border-[#EAD8BE]">
+                <button
+                  onClick={resetToTop}
+                  className="hover:text-[#C4621D] font-medium"
+                >
                   トップ
                 </button>
                 <span>›</span>
@@ -712,7 +725,7 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
                       setSelectedBranch(null);
                     }
                   }}
-                  className="font-semibold text-slate-700 hover:text-sky-600"
+                  className="font-bold text-[#5C412B] hover:text-[#C4621D]"
                 >
                   {selectedMajor}
                 </button>
@@ -724,7 +737,7 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
                         setSelectedSubChoice(null);
                         setSelectedBranch(null);
                       }}
-                      className="font-semibold text-slate-700 hover:text-sky-600"
+                      className="font-bold text-[#5C412B] hover:text-[#C4621D]"
                     >
                       {selectedMinor}
                     </button>
@@ -735,7 +748,7 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
                     <span>›</span>
                     <button
                       onClick={() => setSelectedBranch(null)}
-                      className="font-semibold text-slate-700 hover:text-sky-600"
+                      className="font-bold text-[#5C412B] hover:text-[#C4621D]"
                     >
                       {selectedSubChoice}
                     </button>
@@ -747,7 +760,7 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
             {/* STEP 1: 大枠選択 */}
             {!selectedMajor && (
               <div>
-                <h2 className="text-xl font-bold mb-4 text-slate-700">
+                <h2 className="text-xl font-bold mb-4 text-[#5C412B]">
                   どの場面で困っていますか？
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -755,19 +768,19 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
                     <button
                       key={major}
                       onClick={() => handleSelectMajor(major)}
-                      className="bg-white hover:bg-sky-50 active:scale-[0.99] border border-slate-200 hover:border-sky-300 rounded-2xl p-6 text-left shadow-sm transition flex items-center justify-between group"
+                      className="bg-[#FFFDF9] hover:bg-[#FFF3E0] active:scale-[0.99] border-2 border-[#E6CEAC] hover:border-[#D99B52] rounded-3xl p-6 text-left shadow-xs transition flex items-center justify-between group"
                     >
                       <div>
-                        <span className="text-lg font-bold text-slate-800 group-hover:text-sky-700 block">
+                        <span className="text-lg font-bold text-[#4A3728] group-hover:text-[#A84D14] block">
                           {major}
                         </span>
                         {INITIAL_CATEGORIES[major]?.noMinor && (
-                          <span className="text-xs text-slate-400 mt-1 block">
+                          <span className="text-xs text-[#9B7D61] mt-1 block">
                             選択後すぐに前例・AI相談へ進みます
                           </span>
                         )}
                       </div>
-                      <span className="text-slate-400 group-hover:text-sky-500 text-xl">
+                      <span className="text-[#C59B6D] group-hover:text-[#C4621D] text-xl">
                         →
                       </span>
                     </button>
@@ -781,10 +794,10 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
               !INITIAL_CATEGORIES[selectedMajor]?.noMinor &&
               !selectedMinor && (
                 <div>
-                  <h2 className="text-xl font-bold mb-2 text-slate-700">
+                  <h2 className="text-xl font-bold mb-2 text-[#5C412B]">
                     「{selectedMajor}」のどれに近いですか？
                   </h2>
-                  <p className="text-xs text-slate-500 mb-4">
+                  <p className="text-xs text-[#8B6B4F] mb-4">
                     ※ 「説明」をタップすると下の吹き出しに詳細が表示されます
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -803,14 +816,14 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
                                 setHoveredMinor(null);
                               }
                             }}
-                            className="bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 rounded-2xl p-5 shadow-sm transition flex flex-col justify-between gap-3"
+                            className="bg-[#FFFDF9] hover:bg-[#FFF3E0] border-2 border-[#E6CEAC] hover:border-[#D99B52] rounded-3xl p-5 shadow-xs transition flex flex-col justify-between gap-3"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <button
                                 onClick={() => handleSelectMinor(minorItem)}
                                 className="text-left flex-1 group"
                               >
-                                <span className="text-base font-bold text-slate-800 group-hover:text-sky-700 block">
+                                <span className="text-base font-bold text-[#4A3728] group-hover:text-[#A84D14] block">
                                   {minorItem.name}
                                 </span>
                               </button>
@@ -826,7 +839,7 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
                                         : minorItem.name
                                     );
                                   }}
-                                  className="text-xs font-medium text-sky-600 bg-sky-50 hover:bg-sky-100 px-2.5 py-1 rounded-full shrink-0 transition"
+                                  className="text-xs font-bold text-[#9A4E16] bg-[#FFEAD0] hover:bg-[#FFD9AC] border border-[#E6B882] px-3 py-1 rounded-full shrink-0 transition"
                                 >
                                   説明
                                 </button>
@@ -835,7 +848,7 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
 
                             <button
                               onClick={() => handleSelectMinor(minorItem)}
-                              className="flex items-center justify-between text-xs font-semibold text-slate-500 hover:text-sky-700 pt-1"
+                              className="flex items-center justify-between text-xs font-bold text-[#8B6B4F] hover:text-[#A84D14] pt-1"
                             >
                               <span>
                                 {minorItem.subChoices
@@ -858,10 +871,10 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
               needsSubChoice &&
               !selectedSubChoice && (
                 <div>
-                  <h2 className="text-xl font-bold mb-2 text-slate-700">
+                  <h2 className="text-xl font-bold mb-2 text-[#5C412B]">
                     「{selectedMinor}」— 汚れの種類を選んでください
                   </h2>
-                  <p className="text-sm text-slate-500 mb-4">
+                  <p className="text-sm text-[#8B6B4F] mb-4">
                     状況に合った対応を確認するために選択してください。
                   </p>
                   <div className="grid grid-cols-1 gap-3">
@@ -869,12 +882,12 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
                       <button
                         key={choice}
                         onClick={() => setSelectedSubChoice(choice)}
-                        className="bg-white hover:bg-sky-50 active:scale-[0.99] border border-slate-200 hover:border-sky-300 rounded-2xl p-5 text-left shadow-sm transition flex items-center justify-between group"
+                        className="bg-[#FFFDF9] hover:bg-[#FFF3E0] active:scale-[0.99] border-2 border-[#E6CEAC] hover:border-[#D99B52] rounded-3xl p-5 text-left shadow-xs transition flex items-center justify-between group"
                       >
-                        <span className="text-base font-bold text-slate-800 group-hover:text-sky-700">
+                        <span className="text-base font-bold text-[#4A3728] group-hover:text-[#A84D14]">
                           {choice}
                         </span>
-                        <span className="text-slate-400 group-hover:text-sky-500 text-xl">
+                        <span className="text-[#C59B6D] group-hover:text-[#C4621D] text-xl">
                           →
                         </span>
                       </button>
@@ -886,18 +899,18 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
             {/* STEP 3: 目的分岐 */}
             {canShowBranch && !selectedBranch && (
               <div>
-                <h2 className="text-xl font-bold mb-4 text-slate-700">
+                <h2 className="text-xl font-bold mb-4 text-[#5C412B]">
                   どうしたいですか？
                 </h2>
                 <div className="grid grid-cols-1 gap-4">
                   <button
                     onClick={() => setSelectedBranch("cases")}
-                    className="bg-white hover:bg-sky-50 border-2 border-sky-200 rounded-2xl p-6 text-left shadow-sm transition"
+                    className="bg-[#FFFDF9] hover:bg-[#FFF3E0] border-2 border-[#E2AC6B] hover:border-[#C87A28] rounded-3xl p-6 text-left shadow-xs transition"
                   >
-                    <div className="text-lg font-bold text-sky-700 mb-1">
+                    <div className="text-lg font-bold text-[#A84D14] mb-1">
                       ① 前例を見る
                     </div>
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm text-[#6E5239]">
                       {isLoadingCases
                         ? "データを読み込み中..."
                         : `過去に同じようなケースがあったか確認します（登録件数：${filteredCases.length}件）`}
@@ -906,12 +919,12 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
 
                   <button
                     onClick={() => setSelectedBranch("consult")}
-                    className="bg-white hover:bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-6 text-left shadow-sm transition"
+                    className="bg-[#FFFDF9] hover:bg-[#F7F3E6] border-2 border-[#C9B482] hover:border-[#9E8247] rounded-3xl p-6 text-left shadow-xs transition"
                   >
-                    <div className="text-lg font-bold text-emerald-700 mb-1">
+                    <div className="text-lg font-bold text-[#6E5A27] mb-1">
                       ② 具体的な状況を伝えて対応を聞く
                     </div>
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm text-[#6E5239]">
                       今起きていることを入力して、AI主任にアドバイスをもらいます
                     </p>
                   </button>
@@ -922,30 +935,30 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
             {/* STEP 4-A: 前例一覧 */}
             {selectedBranch === "cases" && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-bold text-slate-700">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-lg font-bold text-[#5C412B]">
                     登録されている前例・対応方法
                   </h2>
                   <button
                     onClick={() => setSelectedBranch("consult")}
-                    className="text-sm text-emerald-600 font-semibold hover:underline"
+                    className="text-sm text-[#9A4E16] font-bold hover:underline shrink-0"
                   >
                     見つからないのでAIに聞く →
                   </button>
                 </div>
 
                 {isLoadingCases ? (
-                  <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 text-slate-500">
+                  <div className="bg-[#FFFDF9] rounded-3xl p-8 text-center border-2 border-[#EAD8BE] text-[#8B6B4F]">
                     データベースから前例を読み込んでいます...
                   </div>
                 ) : filteredCases.length === 0 ? (
-                  <div className="bg-white rounded-2xl p-8 text-center border border-slate-200">
-                    <p className="text-slate-500 mb-4">
+                  <div className="bg-[#FFFDF9] rounded-3xl p-8 text-center border-2 border-[#EAD8BE]">
+                    <p className="text-[#7A5C43] mb-4">
                       この項目の前例はまだ登録されていません。
                     </p>
                     <button
                       onClick={() => setSelectedBranch("consult")}
-                      className="bg-sky-500 text-white font-bold px-6 py-3 rounded-xl hover:bg-sky-600 transition"
+                      className="bg-[#E07A28] hover:bg-[#C86619] text-white font-bold px-6 py-3 rounded-2xl border-2 border-[#B35710] transition"
                     >
                       AIに相談してみる
                     </button>
@@ -954,22 +967,22 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
                   filteredCases.map((item) => (
                     <div
                       key={item.id}
-                      className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3"
+                      className="bg-[#FFFDF9] rounded-3xl p-6 border-2 border-[#E6CEAC] shadow-xs space-y-3"
                     >
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="inline-block bg-slate-100 text-slate-600 text-xs font-bold px-3 py-1 rounded-full">
+                        <span className="inline-block bg-[#F7E8D0] text-[#7A5229] border border-[#DFC299] text-xs font-bold px-3 py-1 rounded-full">
                           ケース
                         </span>
                         {item.subChoice && (
-                          <span className="inline-block bg-sky-50 text-sky-700 text-xs font-semibold px-3 py-1 rounded-full">
+                          <span className="inline-block bg-[#FFEAD0] text-[#9A4E16] border border-[#E6B882] text-xs font-bold px-3 py-1 rounded-full">
                             {item.subChoice}
                           </span>
                         )}
                       </div>
-                      <p className="font-bold text-slate-800 text-base">
+                      <p className="font-bold text-[#4A3728] text-base">
                         Q. {item.question}
                       </p>
-                      <div className="bg-sky-50/70 rounded-xl p-4 text-slate-700 whitespace-pre-line leading-relaxed border border-sky-100">
+                      <div className="bg-[#FFF7E8] rounded-2xl p-4 text-[#543D29] whitespace-pre-line leading-relaxed border-2 border-[#F0DCBC]">
                         {item.answer}
                       </div>
                     </div>
@@ -981,8 +994,8 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
             {/* STEP 4-B: AI相談画面 */}
             {selectedBranch === "consult" && (
               <div className="space-y-6">
-                <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-                  <p className="text-sm text-slate-600 mb-3">
+                <div className="bg-[#FFFDF9] rounded-3xl p-5 border-2 border-[#E6CEAC] shadow-xs">
+                  <p className="text-sm text-[#6E5239] mb-3">
                     どんな状況か教えてください（例：「うな重竹を全て白焼にして欲しいと言われた」）
                   </p>
                   <div className="flex gap-2">
@@ -993,12 +1006,12 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
                       onKeyDown={(e) => e.key === "Enter" && handleAskAI()}
                       placeholder="ここに状況を入力..."
                       disabled={isAskingAI}
-                      className="flex-1 border border-slate-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:border-sky-500 disabled:bg-slate-100"
+                      className="flex-1 border-2 border-[#DEC39B] bg-white rounded-2xl px-4 py-3 text-base text-[#4A3728] focus:outline-none focus:border-[#D47A2A] disabled:bg-[#F5EDE0]"
                     />
                     <button
                       onClick={handleAskAI}
                       disabled={isAskingAI}
-                      className="bg-sky-500 hover:bg-sky-600 disabled:bg-slate-300 text-white font-bold px-6 py-3 rounded-xl transition shrink-0"
+                      className="bg-[#E07A28] hover:bg-[#C86619] disabled:bg-[#DFC9AB] text-white font-bold px-6 py-3 rounded-2xl border-2 border-[#B35710] disabled:border-[#CCB493] transition shrink-0"
                     >
                       {isAskingAI ? "考え中..." : "聞く"}
                     </button>
@@ -1009,17 +1022,17 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
                   {chatHistory.map((chat, idx) => (
                     <div key={idx} className="space-y-3">
                       <div className="flex justify-end">
-                        <div className="bg-emerald-500 text-white rounded-2xl rounded-tr-sm px-5 py-3 max-w-[80%] shadow-sm">
+                        <div className="bg-[#D97724] text-white rounded-3xl rounded-tr-md border-2 border-[#B55B12] px-5 py-3 max-w-[80%] shadow-xs">
                           {chat.q}
                         </div>
                       </div>
                       <div className="flex flex-col items-start gap-2">
-                        <div className="bg-white border border-slate-200 text-slate-800 rounded-2xl rounded-tl-sm px-5 py-4 max-w-[85%] shadow-sm whitespace-pre-line leading-relaxed">
+                        <div className="bg-[#FFFDF9] border-2 border-[#E6CEAC] text-[#4A3728] rounded-3xl rounded-tl-md px-5 py-4 max-w-[85%] shadow-xs whitespace-pre-line leading-relaxed">
                           {chat.a}
                         </div>
                         <button
                           onClick={() => handleTransferToLearn(chat.q)}
-                          className="text-xs text-slate-500 hover:text-sky-600 bg-white border border-slate-200 px-3 py-1.5 rounded-full shadow-sm transition"
+                          className="text-xs font-bold text-[#8A4618] hover:text-[#B85814] bg-[#FFF5E4] hover:bg-[#FFEAD0] border-2 border-[#E4C295] px-3.5 py-1.5 rounded-full transition"
                         >
                           ＋ この質問の正しい対応をAIに覚えさせる
                         </button>
@@ -1032,16 +1045,16 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
           </>
         ) : (
           /* 学習モード画面 */
-          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-            <h2 className="text-xl font-bold text-slate-800 mb-2">
+          <div className="bg-[#FFFDF9] rounded-3xl p-6 border-2 border-[#E6CEAC] shadow-xs">
+            <h2 className="text-xl font-bold text-[#4A3728] mb-2">
               新しい対応・ルールを覚えさせる
             </h2>
-            <p className="text-sm text-slate-500 mb-6">
+            <p className="text-sm text-[#8B6B4F] mb-6">
               ここで登録した内容は、すぐに現場のスタッフが見られるようになります。
             </p>
 
             {savedMessage && (
-              <div className="mb-6 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl font-medium">
+              <div className="mb-6 bg-[#FFF4DC] border-2 border-[#E3B46D] text-[#7D4E13] px-4 py-3 rounded-2xl font-bold">
                 登録しました！「前例モード」からすぐに確認できます。
               </div>
             )}
@@ -1053,7 +1066,7 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
                 } gap-4`}
               >
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-1">
+                  <label className="block text-sm font-bold text-[#5C412B] mb-1">
                     ① 大枠を選ぶ
                   </label>
                   <select
@@ -1071,7 +1084,7 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
                         setLearnSubChoice(firstMinor?.subChoices?.[0] || "");
                       }
                     }}
-                    className="w-full border border-slate-300 rounded-xl px-4 py-3 bg-white"
+                    className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-[#4A3728]"
                   >
                     {MAJOR_KEYS.map((m) => (
                       <option key={m} value={m}>
@@ -1083,7 +1096,7 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
 
                 {!isLearnNoMinor && (
                   <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-1">
+                    <label className="block text-sm font-bold text-[#5C412B] mb-1">
                       ② 中枠を選ぶ
                     </label>
                     <select
@@ -1094,7 +1107,7 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
                         const found = findMinorItem(learnMajor, newMinorName);
                         setLearnSubChoice(found?.subChoices?.[0] || "");
                       }}
-                      className="w-full border border-slate-300 rounded-xl px-4 py-3 bg-white"
+                      className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-[#4A3728]"
                     >
                       {INITIAL_CATEGORIES[learnMajor]?.minors.map((min) => (
                         <option key={min.name} value={min.name}>
@@ -1109,13 +1122,13 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
               {learnMinorObj?.subChoices &&
                 learnMinorObj.subChoices.length > 0 && (
                   <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-1">
+                    <label className="block text-sm font-bold text-[#5C412B] mb-1">
                       汚れの種類を選ぶ
                     </label>
                     <select
                       value={learnSubChoice}
                       onChange={(e) => setLearnSubChoice(e.target.value)}
-                      className="w-full border border-slate-300 rounded-xl px-4 py-3 bg-white"
+                      className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-[#4A3728]"
                     >
                       {learnMinorObj.subChoices.map((choice) => (
                         <option key={choice} value={choice}>
@@ -1127,7 +1140,7 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
                 )}
 
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1">
+                <label className="block text-sm font-bold text-[#5C412B] mb-1">
                   ③ どんな質問・ケースが来た時？
                 </label>
                 <input
@@ -1136,12 +1149,12 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
                   value={learnQuestion}
                   onChange={(e) => setLearnQuestion(e.target.value)}
                   placeholder="例：うな重竹を全て白焼にして欲しいと言われた"
-                  className="w-full border border-slate-300 rounded-xl px-4 py-3"
+                  className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-[#4A3728]"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1">
+                <label className="block text-sm font-bold text-[#5C412B] mb-1">
                   ④ どう対応すればいい？（主任のアドバイス）
                 </label>
                 <textarea
@@ -1150,14 +1163,14 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
                   value={learnAnswer}
                   onChange={(e) => setLearnAnswer(e.target.value)}
                   placeholder="例：焼き手が対応できるならそのままの値段で受けて大丈夫です。お客様には..."
-                  className="w-full border border-slate-300 rounded-xl px-4 py-3"
+                  className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-[#4A3728]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSaving}
-                className="w-full bg-sky-500 hover:bg-sky-600 disabled:bg-slate-300 text-white font-bold py-4 rounded-xl shadow-sm transition text-base"
+                className="w-full bg-[#E07A28] hover:bg-[#C86619] disabled:bg-[#DFC9AB] text-white font-bold py-4 rounded-2xl border-2 border-[#B35710] disabled:border-[#CCB493] shadow-xs transition text-base"
               >
                 {isSaving
                   ? "データベースに保存中..."
@@ -1169,27 +1182,33 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
       </main>
 
       {/* 下部固定エリア：左にキャラクター、右に横長吹き出し */}
-      <footer className="bg-white/95 backdrop-blur border-t border-slate-200 px-5 py-3 sticky bottom-0 z-20 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]">
+      <footer className="bg-[#FFF9EE]/95 backdrop-blur border-t-2 border-[#EAD8BE] px-5 py-3 sticky bottom-0 z-20 shadow-[0_-4px_14px_rgba(138,88,36,0.06)]">
         <div className="max-w-5xl mx-auto flex items-center gap-4">
           {/* キャラクターエリア（前例モードはウナジュウ主役、学習モードはうなどん主役） */}
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="w-20 h-20 rounded-2xl bg-amber-50 border-2 border-amber-200 flex items-center justify-center p-1 shadow-xs overflow-hidden">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="w-20 h-20 rounded-3xl bg-[#FFF3DC] border-2 border-[#DFB67E] flex items-center justify-center p-1 shadow-xs overflow-hidden">
               <img
                 src={characterImageSrc}
-                alt={`${mainCharacterName}（${currentExpressionLabel}）`}
+                alt={`${mainCharacterBadgeLabel}（${currentExpressionLabel}）`}
                 className="w-full h-full object-contain"
               />
             </div>
 
-            {/* アクセントキャラ（控えめ表示） */}
-            <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-500">
-              {accentCharacterName}
+            <div className="flex flex-col gap-1.5">
+              <div className="px-3 py-1 rounded-2xl bg-[#FFE8C8] border-2 border-[#DFAF74] text-xs font-bold text-[#7A4414] whitespace-nowrap">
+                {mainCharacterBadgeLabel}
+              </div>
+
+              {/* アクセントキャラ（控えめ表示） */}
+              <div className="px-2.5 py-0.5 rounded-xl bg-[#F7ECDA] border border-[#E3CCB0] text-[11px] font-bold text-[#8C6D4F] text-center whitespace-nowrap">
+                {accentCharacterName}
+              </div>
             </div>
           </div>
 
           {/* 右側：常時表示の吹き出し */}
-          <div className="flex-1 bg-sky-50/80 border border-sky-200 rounded-2xl px-4 py-3 min-h-[64px] flex items-center">
-            <p className="text-sm text-slate-700 leading-relaxed">
+          <div className="flex-1 bg-white border-2 border-[#E2C296] rounded-3xl px-4 py-3 min-h-[68px] flex items-center shadow-xs">
+            <p className="text-sm text-[#4A3728] leading-relaxed">
               {bubbleMessage}
             </p>
           </div>
@@ -1197,4 +1216,4 @@ const learnMinorObj = findMinorItem(learnMajor, learnMinor);
       </footer>
     </div>
   );
-}  
+}
