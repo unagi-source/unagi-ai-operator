@@ -557,8 +557,6 @@ export default function Home() {
   // 現在の状態に応じたキャラクター表情と吹き出し文言
   const mainCharacterBadgeLabel =
     mode === "answer" ? "前例ーうなジュウ" : "学習ーうなどん";
-  const mainCharacterName = mode === "answer" ? "うなジュウ" : "うなどん";
-  const accentCharacterName = mode === "answer" ? "うなどん" : "うなジュウ";
   const mainCharacterKey = mode === "answer" ? "unaju" : "unadon";
 
   const isSelectingBranch =
@@ -667,7 +665,7 @@ export default function Home() {
                 setMode("answer");
                 resetToTop();
               }}
-              className="text-sm font-bold text-[#6E4B2A] bg-[#F7E8D0] hover:bg-[#EFE0C4] border-2 border-[#DEC49E] px-4 py-2.5 rounded-2xl transition truncate"
+              className="text-base font-extrabold text-[#6E4B2A] bg-[#F7E8D0] hover:bg-[#EFE0C4] border-2 border-[#DEC49E] px-4 py-2.5 rounded-2xl transition truncate"
             >
               ホームに戻る
             </button>
@@ -675,7 +673,7 @@ export default function Home() {
 
           {/* 中央枠：題名 */}
           <div className="text-center px-1">
-            <h1 className="font-bold text-base sm:text-lg text-[#4A3728] truncate">
+            <h1 className="font-extrabold text-lg sm:text-2xl text-[#4A3728] truncate">
               {headerTitle}
             </h1>
           </div>
@@ -687,7 +685,7 @@ export default function Home() {
               onClick={() =>
                 setMode((prev) => (prev === "answer" ? "learn" : "answer"))
               }
-              className="text-sm font-bold text-[#8A4618] bg-[#FFE8CC] hover:bg-[#FFDCAD] border-2 border-[#E7B57C] px-4 py-2.5 rounded-2xl transition truncate"
+              className="text-base font-extrabold text-[#8A4618] bg-[#FFE8CC] hover:bg-[#FFDCAD] border-2 border-[#E7B57C] px-4 py-2.5 rounded-2xl transition truncate"
             >
               {mode === "answer" ? "学習モードへ" : "前例モードへ"}
             </button>
@@ -696,9 +694,9 @@ export default function Home() {
       </header>
 
       {/* 中央メインエリア */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-6 pt-5 pb-36">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-6 pt-5 pb-44">
         {dbError && (
-          <div className="mb-6 bg-[#FFF0EC] border-2 border-[#F3B7A8] text-[#9E3B28] px-4 py-3 rounded-2xl text-sm font-medium">
+          <div className="mb-6 bg-[#FFF0EC] border-2 border-[#F3B7A8] text-[#9E3B28] px-4 py-3 rounded-2xl text-base font-bold">
             {dbError}
           </div>
         )}
@@ -707,10 +705,10 @@ export default function Home() {
           <>
             {/* パンくずリスト（現在の階層表示） */}
             {selectedMajor && (
-              <div className="flex flex-wrap items-center gap-2 text-sm text-[#8B6B4F] mb-6 bg-[#FFF9EE] px-4 py-2.5 rounded-2xl border-2 border-[#EAD8BE]">
+              <div className="flex flex-wrap items-center gap-2 text-base font-bold text-[#8B6B4F] mb-6 bg-[#FFF9EE] px-4 py-2.5 rounded-2xl border-2 border-[#EAD8BE]">
                 <button
                   onClick={resetToTop}
-                  className="hover:text-[#C4621D] font-medium"
+                  className="hover:text-[#C4621D] font-bold"
                 >
                   トップ
                 </button>
@@ -725,7 +723,7 @@ export default function Home() {
                       setSelectedBranch(null);
                     }
                   }}
-                  className="font-bold text-[#5C412B] hover:text-[#C4621D]"
+                  className="font-extrabold text-[#5C412B] hover:text-[#C4621D]"
                 >
                   {selectedMajor}
                 </button>
@@ -737,7 +735,7 @@ export default function Home() {
                         setSelectedSubChoice(null);
                         setSelectedBranch(null);
                       }}
-                      className="font-bold text-[#5C412B] hover:text-[#C4621D]"
+                      className="font-extrabold text-[#5C412B] hover:text-[#C4621D]"
                     >
                       {selectedMinor}
                     </button>
@@ -748,7 +746,7 @@ export default function Home() {
                     <span>›</span>
                     <button
                       onClick={() => setSelectedBranch(null)}
-                      className="font-bold text-[#5C412B] hover:text-[#C4621D]"
+                      className="font-extrabold text-[#5C412B] hover:text-[#C4621D]"
                     >
                       {selectedSubChoice}
                     </button>
@@ -760,7 +758,7 @@ export default function Home() {
             {/* STEP 1: 大枠選択 */}
             {!selectedMajor && (
               <div>
-                <h2 className="text-xl font-bold mb-4 text-[#5C412B]">
+                <h2 className="text-2xl font-extrabold mb-4 text-[#5C412B]">
                   どの場面で困っていますか？
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -771,16 +769,16 @@ export default function Home() {
                       className="bg-[#FFFDF9] hover:bg-[#FFF3E0] active:scale-[0.99] border-2 border-[#E6CEAC] hover:border-[#D99B52] rounded-3xl p-6 text-left shadow-xs transition flex items-center justify-between group"
                     >
                       <div>
-                        <span className="text-lg font-bold text-[#4A3728] group-hover:text-[#A84D14] block">
+                        <span className="text-xl font-extrabold text-[#4A3728] group-hover:text-[#A84D14] block">
                           {major}
                         </span>
                         {INITIAL_CATEGORIES[major]?.noMinor && (
-                          <span className="text-xs text-[#9B7D61] mt-1 block">
+                          <span className="text-sm font-bold text-[#9B7D61] mt-1 block">
                             選択後すぐに前例・AI相談へ進みます
                           </span>
                         )}
                       </div>
-                      <span className="text-[#C59B6D] group-hover:text-[#C4621D] text-xl">
+                      <span className="text-[#C59B6D] group-hover:text-[#C4621D] text-2xl font-extrabold">
                         →
                       </span>
                     </button>
@@ -794,10 +792,10 @@ export default function Home() {
               !INITIAL_CATEGORIES[selectedMajor]?.noMinor &&
               !selectedMinor && (
                 <div>
-                  <h2 className="text-xl font-bold mb-2 text-[#5C412B]">
+                  <h2 className="text-2xl font-extrabold mb-2 text-[#5C412B]">
                     「{selectedMajor}」のどれに近いですか？
                   </h2>
-                  <p className="text-xs text-[#8B6B4F] mb-4">
+                  <p className="text-sm font-bold text-[#8B6B4F] mb-4">
                     ※ 「説明」をタップすると下の吹き出しに詳細が表示されます
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -823,7 +821,7 @@ export default function Home() {
                                 onClick={() => handleSelectMinor(minorItem)}
                                 className="text-left flex-1 group"
                               >
-                                <span className="text-base font-bold text-[#4A3728] group-hover:text-[#A84D14] block">
+                                <span className="text-lg font-extrabold text-[#4A3728] group-hover:text-[#A84D14] block leading-snug">
                                   {minorItem.name}
                                 </span>
                               </button>
@@ -839,7 +837,7 @@ export default function Home() {
                                         : minorItem.name
                                     );
                                   }}
-                                  className="text-xs font-bold text-[#9A4E16] bg-[#FFEAD0] hover:bg-[#FFD9AC] border border-[#E6B882] px-3 py-1 rounded-full shrink-0 transition"
+                                  className="text-sm font-extrabold text-[#9A4E16] bg-[#FFEAD0] hover:bg-[#FFD9AC] border border-[#E6B882] px-3 py-1 rounded-full shrink-0 transition"
                                 >
                                   説明
                                 </button>
@@ -848,14 +846,14 @@ export default function Home() {
 
                             <button
                               onClick={() => handleSelectMinor(minorItem)}
-                              className="flex items-center justify-between text-xs font-bold text-[#8B6B4F] hover:text-[#A84D14] pt-1"
+                              className="flex items-center justify-between text-sm font-extrabold text-[#8B6B4F] hover:text-[#A84D14] pt-1"
                             >
                               <span>
                                 {minorItem.subChoices
                                   ? "汚れの種類を選ぶ"
                                   : "この項目で進む"}
                               </span>
-                              <span className="text-base">→</span>
+                              <span className="text-lg">→</span>
                             </button>
                           </div>
                         );
@@ -871,10 +869,10 @@ export default function Home() {
               needsSubChoice &&
               !selectedSubChoice && (
                 <div>
-                  <h2 className="text-xl font-bold mb-2 text-[#5C412B]">
+                  <h2 className="text-2xl font-extrabold mb-2 text-[#5C412B]">
                     「{selectedMinor}」— 汚れの種類を選んでください
                   </h2>
-                  <p className="text-sm text-[#8B6B4F] mb-4">
+                  <p className="text-base font-bold text-[#8B6B4F] mb-4">
                     状況に合った対応を確認するために選択してください。
                   </p>
                   <div className="grid grid-cols-1 gap-3">
@@ -884,10 +882,10 @@ export default function Home() {
                         onClick={() => setSelectedSubChoice(choice)}
                         className="bg-[#FFFDF9] hover:bg-[#FFF3E0] active:scale-[0.99] border-2 border-[#E6CEAC] hover:border-[#D99B52] rounded-3xl p-5 text-left shadow-xs transition flex items-center justify-between group"
                       >
-                        <span className="text-base font-bold text-[#4A3728] group-hover:text-[#A84D14]">
+                        <span className="text-lg font-extrabold text-[#4A3728] group-hover:text-[#A84D14]">
                           {choice}
                         </span>
-                        <span className="text-[#C59B6D] group-hover:text-[#C4621D] text-xl">
+                        <span className="text-[#C59B6D] group-hover:text-[#C4621D] text-2xl font-extrabold">
                           →
                         </span>
                       </button>
@@ -899,7 +897,7 @@ export default function Home() {
             {/* STEP 3: 目的分岐 */}
             {canShowBranch && !selectedBranch && (
               <div>
-                <h2 className="text-xl font-bold mb-4 text-[#5C412B]">
+                <h2 className="text-2xl font-extrabold mb-4 text-[#5C412B]">
                   どうしたいですか？
                 </h2>
                 <div className="grid grid-cols-1 gap-4">
@@ -907,10 +905,10 @@ export default function Home() {
                     onClick={() => setSelectedBranch("cases")}
                     className="bg-[#FFFDF9] hover:bg-[#FFF3E0] border-2 border-[#E2AC6B] hover:border-[#C87A28] rounded-3xl p-6 text-left shadow-xs transition"
                   >
-                    <div className="text-lg font-bold text-[#A84D14] mb-1">
+                    <div className="text-xl font-extrabold text-[#A84D14] mb-1">
                       ① 前例を見る
                     </div>
-                    <p className="text-sm text-[#6E5239]">
+                    <p className="text-base font-bold text-[#6E5239]">
                       {isLoadingCases
                         ? "データを読み込み中..."
                         : `過去に同じようなケースがあったか確認します（登録件数：${filteredCases.length}件）`}
@@ -921,10 +919,10 @@ export default function Home() {
                     onClick={() => setSelectedBranch("consult")}
                     className="bg-[#FFFDF9] hover:bg-[#F7F3E6] border-2 border-[#C9B482] hover:border-[#9E8247] rounded-3xl p-6 text-left shadow-xs transition"
                   >
-                    <div className="text-lg font-bold text-[#6E5A27] mb-1">
+                    <div className="text-xl font-extrabold text-[#6E5A27] mb-1">
                       ② 具体的な状況を伝えて対応を聞く
                     </div>
-                    <p className="text-sm text-[#6E5239]">
+                    <p className="text-base font-bold text-[#6E5239]">
                       今起きていることを入力して、AI主任にアドバイスをもらいます
                     </p>
                   </button>
@@ -936,29 +934,29 @@ export default function Home() {
             {selectedBranch === "cases" && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-lg font-bold text-[#5C412B]">
+                  <h2 className="text-xl font-extrabold text-[#5C412B]">
                     登録されている前例・対応方法
                   </h2>
                   <button
                     onClick={() => setSelectedBranch("consult")}
-                    className="text-sm text-[#9A4E16] font-bold hover:underline shrink-0"
+                    className="text-base text-[#9A4E16] font-extrabold hover:underline shrink-0"
                   >
                     見つからないのでAIに聞く →
                   </button>
                 </div>
 
                 {isLoadingCases ? (
-                  <div className="bg-[#FFFDF9] rounded-3xl p-8 text-center border-2 border-[#EAD8BE] text-[#8B6B4F]">
+                  <div className="bg-[#FFFDF9] rounded-3xl p-8 text-center border-2 border-[#EAD8BE] text-base font-bold text-[#8B6B4F]">
                     データベースから前例を読み込んでいます...
                   </div>
                 ) : filteredCases.length === 0 ? (
                   <div className="bg-[#FFFDF9] rounded-3xl p-8 text-center border-2 border-[#EAD8BE]">
-                    <p className="text-[#7A5C43] mb-4">
+                    <p className="text-base font-bold text-[#7A5C43] mb-4">
                       この項目の前例はまだ登録されていません。
                     </p>
                     <button
                       onClick={() => setSelectedBranch("consult")}
-                      className="bg-[#E07A28] hover:bg-[#C86619] text-white font-bold px-6 py-3 rounded-2xl border-2 border-[#B35710] transition"
+                      className="bg-[#E07A28] hover:bg-[#C86619] text-white text-base font-extrabold px-6 py-3 rounded-2xl border-2 border-[#B35710] transition"
                     >
                       AIに相談してみる
                     </button>
@@ -970,19 +968,19 @@ export default function Home() {
                       className="bg-[#FFFDF9] rounded-3xl p-6 border-2 border-[#E6CEAC] shadow-xs space-y-3"
                     >
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="inline-block bg-[#F7E8D0] text-[#7A5229] border border-[#DFC299] text-xs font-bold px-3 py-1 rounded-full">
+                        <span className="inline-block bg-[#F7E8D0] text-[#7A5229] border border-[#DFC299] text-sm font-extrabold px-3 py-1 rounded-full">
                           ケース
                         </span>
                         {item.subChoice && (
-                          <span className="inline-block bg-[#FFEAD0] text-[#9A4E16] border border-[#E6B882] text-xs font-bold px-3 py-1 rounded-full">
+                          <span className="inline-block bg-[#FFEAD0] text-[#9A4E16] border border-[#E6B882] text-sm font-extrabold px-3 py-1 rounded-full">
                             {item.subChoice}
                           </span>
                         )}
                       </div>
-                      <p className="font-bold text-[#4A3728] text-base">
+                      <p className="font-extrabold text-[#4A3728] text-lg">
                         Q. {item.question}
                       </p>
-                      <div className="bg-[#FFF7E8] rounded-2xl p-4 text-[#543D29] whitespace-pre-line leading-relaxed border-2 border-[#F0DCBC]">
+                      <div className="bg-[#FFF7E8] rounded-2xl p-4 text-[#543D29] text-base font-bold whitespace-pre-line leading-relaxed border-2 border-[#F0DCBC]">
                         {item.answer}
                       </div>
                     </div>
@@ -995,7 +993,7 @@ export default function Home() {
             {selectedBranch === "consult" && (
               <div className="space-y-6">
                 <div className="bg-[#FFFDF9] rounded-3xl p-5 border-2 border-[#E6CEAC] shadow-xs">
-                  <p className="text-sm text-[#6E5239] mb-3">
+                  <p className="text-base font-bold text-[#6E5239] mb-3">
                     どんな状況か教えてください（例：「うな重竹を全て白焼にして欲しいと言われた」）
                   </p>
                   <div className="flex gap-2">
@@ -1006,12 +1004,12 @@ export default function Home() {
                       onKeyDown={(e) => e.key === "Enter" && handleAskAI()}
                       placeholder="ここに状況を入力..."
                       disabled={isAskingAI}
-                      className="flex-1 border-2 border-[#DEC39B] bg-white rounded-2xl px-4 py-3 text-base text-[#4A3728] focus:outline-none focus:border-[#D47A2A] disabled:bg-[#F5EDE0]"
+                      className="flex-1 border-2 border-[#DEC39B] bg-white rounded-2xl px-4 py-3 text-lg font-bold text-[#4A3728] focus:outline-none focus:border-[#D47A2A] disabled:bg-[#F5EDE0]"
                     />
                     <button
                       onClick={handleAskAI}
                       disabled={isAskingAI}
-                      className="bg-[#E07A28] hover:bg-[#C86619] disabled:bg-[#DFC9AB] text-white font-bold px-6 py-3 rounded-2xl border-2 border-[#B35710] disabled:border-[#CCB493] transition shrink-0"
+                      className="bg-[#E07A28] hover:bg-[#C86619] disabled:bg-[#DFC9AB] text-white text-base font-extrabold px-6 py-3 rounded-2xl border-2 border-[#B35710] disabled:border-[#CCB493] transition shrink-0"
                     >
                       {isAskingAI ? "考え中..." : "聞く"}
                     </button>
@@ -1022,17 +1020,17 @@ export default function Home() {
                   {chatHistory.map((chat, idx) => (
                     <div key={idx} className="space-y-3">
                       <div className="flex justify-end">
-                        <div className="bg-[#D97724] text-white rounded-3xl rounded-tr-md border-2 border-[#B55B12] px-5 py-3 max-w-[80%] shadow-xs">
+                        <div className="bg-[#D97724] text-white text-base font-bold rounded-3xl rounded-tr-md border-2 border-[#B55B12] px-5 py-3 max-w-[80%] shadow-xs">
                           {chat.q}
                         </div>
                       </div>
                       <div className="flex flex-col items-start gap-2">
-                        <div className="bg-[#FFFDF9] border-2 border-[#E6CEAC] text-[#4A3728] rounded-3xl rounded-tl-md px-5 py-4 max-w-[85%] shadow-xs whitespace-pre-line leading-relaxed">
+                        <div className="bg-[#FFFDF9] border-2 border-[#E6CEAC] text-[#4A3728] text-base font-bold rounded-3xl rounded-tl-md px-5 py-4 max-w-[85%] shadow-xs whitespace-pre-line leading-relaxed">
                           {chat.a}
                         </div>
                         <button
                           onClick={() => handleTransferToLearn(chat.q)}
-                          className="text-xs font-bold text-[#8A4618] hover:text-[#B85814] bg-[#FFF5E4] hover:bg-[#FFEAD0] border-2 border-[#E4C295] px-3.5 py-1.5 rounded-full transition"
+                          className="text-sm font-extrabold text-[#8A4618] hover:text-[#B85814] bg-[#FFF5E4] hover:bg-[#FFEAD0] border-2 border-[#E4C295] px-4 py-1.5 rounded-full transition"
                         >
                           ＋ この質問の正しい対応をAIに覚えさせる
                         </button>
@@ -1046,15 +1044,15 @@ export default function Home() {
         ) : (
           /* 学習モード画面 */
           <div className="bg-[#FFFDF9] rounded-3xl p-6 border-2 border-[#E6CEAC] shadow-xs">
-            <h2 className="text-xl font-bold text-[#4A3728] mb-2">
+            <h2 className="text-2xl font-extrabold text-[#4A3728] mb-2">
               新しい対応・ルールを覚えさせる
             </h2>
-            <p className="text-sm text-[#8B6B4F] mb-6">
+            <p className="text-base font-bold text-[#8B6B4F] mb-6">
               ここで登録した内容は、すぐに現場のスタッフが見られるようになります。
             </p>
 
             {savedMessage && (
-              <div className="mb-6 bg-[#FFF4DC] border-2 border-[#E3B46D] text-[#7D4E13] px-4 py-3 rounded-2xl font-bold">
+              <div className="mb-6 bg-[#FFF4DC] border-2 border-[#E3B46D] text-[#7D4E13] text-base px-4 py-3 rounded-2xl font-extrabold">
                 登録しました！「前例モード」からすぐに確認できます。
               </div>
             )}
@@ -1066,7 +1064,7 @@ export default function Home() {
                 } gap-4`}
               >
                 <div>
-                  <label className="block text-sm font-bold text-[#5C412B] mb-1">
+                  <label className="block text-base font-extrabold text-[#5C412B] mb-1">
                     ① 大枠を選ぶ
                   </label>
                   <select
@@ -1084,7 +1082,7 @@ export default function Home() {
                         setLearnSubChoice(firstMinor?.subChoices?.[0] || "");
                       }
                     }}
-                    className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-[#4A3728]"
+                    className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-base font-bold text-[#4A3728]"
                   >
                     {MAJOR_KEYS.map((m) => (
                       <option key={m} value={m}>
@@ -1096,7 +1094,7 @@ export default function Home() {
 
                 {!isLearnNoMinor && (
                   <div>
-                    <label className="block text-sm font-bold text-[#5C412B] mb-1">
+                    <label className="block text-base font-extrabold text-[#5C412B] mb-1">
                       ② 中枠を選ぶ
                     </label>
                     <select
@@ -1107,7 +1105,7 @@ export default function Home() {
                         const found = findMinorItem(learnMajor, newMinorName);
                         setLearnSubChoice(found?.subChoices?.[0] || "");
                       }}
-                      className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-[#4A3728]"
+                      className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-base font-bold text-[#4A3728]"
                     >
                       {INITIAL_CATEGORIES[learnMajor]?.minors.map((min) => (
                         <option key={min.name} value={min.name}>
@@ -1122,13 +1120,13 @@ export default function Home() {
               {learnMinorObj?.subChoices &&
                 learnMinorObj.subChoices.length > 0 && (
                   <div>
-                    <label className="block text-sm font-bold text-[#5C412B] mb-1">
+                    <label className="block text-base font-extrabold text-[#5C412B] mb-1">
                       汚れの種類を選ぶ
                     </label>
                     <select
                       value={learnSubChoice}
                       onChange={(e) => setLearnSubChoice(e.target.value)}
-                      className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-[#4A3728]"
+                      className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-base font-bold text-[#4A3728]"
                     >
                       {learnMinorObj.subChoices.map((choice) => (
                         <option key={choice} value={choice}>
@@ -1140,7 +1138,7 @@ export default function Home() {
                 )}
 
               <div>
-                <label className="block text-sm font-bold text-[#5C412B] mb-1">
+                <label className="block text-base font-extrabold text-[#5C412B] mb-1">
                   ③ どんな質問・ケースが来た時？
                 </label>
                 <input
@@ -1149,12 +1147,12 @@ export default function Home() {
                   value={learnQuestion}
                   onChange={(e) => setLearnQuestion(e.target.value)}
                   placeholder="例：うな重竹を全て白焼にして欲しいと言われた"
-                  className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-[#4A3728]"
+                  className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-base font-bold text-[#4A3728]"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-[#5C412B] mb-1">
+                <label className="block text-base font-extrabold text-[#5C412B] mb-1">
                   ④ どう対応すればいい？（主任のアドバイス）
                 </label>
                 <textarea
@@ -1163,14 +1161,14 @@ export default function Home() {
                   value={learnAnswer}
                   onChange={(e) => setLearnAnswer(e.target.value)}
                   placeholder="例：焼き手が対応できるならそのままの値段で受けて大丈夫です。お客様には..."
-                  className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-[#4A3728]"
+                  className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-base font-bold text-[#4A3728]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSaving}
-                className="w-full bg-[#E07A28] hover:bg-[#C86619] disabled:bg-[#DFC9AB] text-white font-bold py-4 rounded-2xl border-2 border-[#B35710] disabled:border-[#CCB493] shadow-xs transition text-base"
+                className="w-full bg-[#E07A28] hover:bg-[#C86619] disabled:bg-[#DFC9AB] text-white font-extrabold py-4 rounded-2xl border-2 border-[#B35710] disabled:border-[#CCB493] shadow-xs transition text-lg"
               >
                 {isSaving
                   ? "データベースに保存中..."
@@ -1181,12 +1179,12 @@ export default function Home() {
         )}
       </main>
 
-      {/* 下部固定エリア：左にキャラクター、右に横長吹き出し */}
-      <footer className="bg-[#FFF9EE]/95 backdrop-blur border-t-2 border-[#EAD8BE] px-5 py-3 sticky bottom-0 z-20 shadow-[0_-4px_14px_rgba(138,88,36,0.06)]">
-        <div className="max-w-5xl mx-auto flex items-center gap-4">
-          {/* キャラクターエリア（前例モードはウナジュウ主役、学習モードはうなどん主役） */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <div className="w-20 h-20 rounded-3xl bg-[#FFF3DC] border-2 border-[#DFB67E] flex items-center justify-center p-1 shadow-xs overflow-hidden">
+      {/* 下部固定エリア：左にキャラクター＆下に主役名、右に大きめの吹き出し */}
+      <footer className="bg-[#FFF9EE]/95 backdrop-blur border-t-2 border-[#EAD8BE] px-5 py-4 sticky bottom-0 z-20 shadow-[0_-4px_16px_rgba(138,88,36,0.08)]">
+        <div className="max-w-5xl mx-auto flex items-center gap-3">
+          {/* キャラクターエリア（枠のすぐ下に主役名を表示） */}
+          <div className="flex flex-col items-center gap-1.5 shrink-0">
+            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-[#FFF6D6] border-[3px] border-[#EAB64D] flex items-center justify-center p-1.5 shadow-xs overflow-hidden">
               <img
                 src={characterImageSrc}
                 alt={`${mainCharacterBadgeLabel}（${currentExpressionLabel}）`}
@@ -1194,23 +1192,29 @@ export default function Home() {
               />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <div className="px-3 py-1 rounded-2xl bg-[#FFE8C8] border-2 border-[#DFAF74] text-xs font-bold text-[#7A4414] whitespace-nowrap">
-                {mainCharacterBadgeLabel}
-              </div>
-
-              {/* アクセントキャラ（控えめ表示） */}
-              <div className="px-2.5 py-0.5 rounded-xl bg-[#F7ECDA] border border-[#E3CCB0] text-[11px] font-bold text-[#8C6D4F] text-center whitespace-nowrap">
-                {accentCharacterName}
-              </div>
+            <div className="text-sm sm:text-base font-extrabold text-[#4A3728] text-center leading-tight whitespace-nowrap">
+              {mainCharacterBadgeLabel}
             </div>
           </div>
 
-          {/* 右側：常時表示の吹き出し */}
-          <div className="flex-1 bg-white border-2 border-[#E2C296] rounded-3xl px-4 py-3 min-h-[68px] flex items-center shadow-xs">
-            <p className="text-sm text-[#4A3728] leading-relaxed">
-              {bubbleMessage}
-            </p>
+          {/* 右側：左向きの三角しっぽがついた大きめ吹き出し */}
+          <div className="relative flex-1 flex items-center pl-3">
+            {/* 外枠の三角 */}
+            <div
+              aria-hidden="true"
+              className="w-0 h-0 border-t-[13px] border-t-transparent border-b-[13px] border-b-transparent border-r-[15px] border-r-[#E37A29] shrink-0 -mr-[2px] z-10"
+            />
+            {/* 内側の白三角 */}
+            <div
+              aria-hidden="true"
+              className="w-0 h-0 border-t-[10px] border-t-transparent border-b-[10px] border-b-transparent border-r-[12px] border-r-white shrink-0 -mr-[12px] z-20"
+            />
+
+            <div className="flex-1 bg-white border-[3px] border-[#E37A29] rounded-3xl px-5 py-4 min-h-[96px] sm:min-h-[108px] flex items-center shadow-xs">
+              <p className="text-lg sm:text-xl font-extrabold text-[#4A3728] leading-relaxed">
+                {bubbleMessage}
+              </p>
+            </div>
           </div>
         </div>
       </footer>
