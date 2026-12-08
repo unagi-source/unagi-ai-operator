@@ -567,28 +567,32 @@ export default function Home() {
   );
 
   const bubbleMessage = dbError
-    ? "ちょっと通信や設定でつまずいちゃったみたい。落ち着いて確認しようね。"
+    ? "通信中です"
     : mode === "learn"
     ? savedMessage
-      ? "ばっちり覚えられたよ！現場でもすぐ確認できるからね。"
-      : "新しい対応ルールを覚えさせる画面だよ。現場で迷わないように残しておこう！"
+      ? "登録しました！新しく残してくれたルール、これから現場でしっかり役立つね。"
+      : isSaving
+      ? "登録中です。ちょっとだけお待ちください。"
+      : "新しい対応ルールを覚えさせる画面です。現場で迷わないように、分かりやすく残しておこう！"
     : selectedBranch === "cases"
     ? isLoadingCases
-      ? "過去に同じようなケースがあったか確認します..."
+      ? "過去の記録を探しています。"
       : filteredCases.length > 0
-      ? "似たケースの前例が見つかったよ！対応の手順を確認してみてね。"
-      : "まだ登録されていないみたい。必要ならAIに相談してみよう！"
+      ? `前例が${filteredCases.length}件見つかりました！対応の流れを確認して、現場の状況に合わせて使ってみましょう。`
+      : "この項目の前例はまだありません。右の相談から今の状況を教えてくれれば一緒に考えられるよ！"
     : selectedBranch === "consult"
     ? isAskingAI
-      ? "状況を整理して最適な対応を考えているよ..."
-      : "今起きている状況を教えてね。一緒に落ち着いて対応を考えよう！"
+      ? "状況を整理中、、、少し待っててね。"
+      : chatHistory.length > 0
+      ? "回答が出ました！もし『これは大事だな』と思ったら、学習モードに覚えさせておくと次から安心です。"
+      : "今起きている状況をそのまま入力してみましょう。短くても大丈夫です！"
     : hoveredOrTappedMinorObj?.description
-    ? hoveredOrTappedMinorObj.description
+    ? `${hoveredOrTappedMinorObj.description}（この項目で進むときは、カードをタップしてね）`
     : selectedMinor && !INITIAL_CATEGORIES[selectedMajor || ""]?.noMinor
-    ? `「${selectedMinor}」を選んだね。状況に合った進め方を選んでみてね。`
+    ? `「${selectedMinor}」を選んだね。まずは過去の前例を見るか、今の状況を伝えるか選んでみよう！`
     : selectedMajor
-    ? `「${selectedMajor}」の場面だね。一番近い項目を選んでみよう！`
-    : "どんなことにおこまりですか？困ったときは落ち着いて場面を選んでね。";
+    ? `「${selectedMajor}」の場面だね。一番近い項目を選ぶと、下の吹き出しに説明も出せるよ。`
+    : "どんなことにおこまりですか？忙しいときや焦るときほど、ひと呼吸おいて場面を選んでみようね。";
 
   const headerTitle =
     mode === "learn"
