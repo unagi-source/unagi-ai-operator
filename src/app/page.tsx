@@ -546,21 +546,12 @@ export default function Home() {
     }
   };
 
-  const learnMinorObj = findMinorItem(learnMajor, learnMinor);
+const learnMinorObj = findMinorItem(learnMajor, learnMinor);
   const isLearnNoMinor = Boolean(INITIAL_CATEGORIES[learnMajor]?.noMinor);
 
   // 現在の状態に応じたキャラクター表情と吹き出し文言
-  const mainCharacterName = mode === "answer" ? "うなジュウ" : "うなどん";
-  const accentCharacterName = mode === "answer" ? "うなどん" : "うなジュウ";
-
-  const currentExpressionLabel = dbError
-    ? "悲しむ"
-    : isLoadingCases || isAskingAI || isSaving
-    ? "考える"
-    : savedMessage
-    ? "喜ぶ"
-    : "案内する";
-
+  const mainCharacterName = mode === "answer" ? "ウナジュウ" : "うなどん";
+  const accentCharacterName = mode === "answer" ? "うなどん" : "ウナジュウ";
   const mainCharacterKey = mode === "answer" ? "unaju" : "unadon";
 
   const isSelectingBranch =
@@ -569,6 +560,33 @@ export default function Home() {
     (mode === "answer" && selectedMajor === "接客") ||
     (mode === "learn" && learnMajor === "接客");
   const isIdleMajor = mode === "answer" && selectedMajor === "手が空いた時";
+  const isClaimMajor =
+    (mode === "answer" && selectedMajor === "クレーム・要望・トラブル") ||
+    (mode === "learn" && learnMajor === "クレーム・要望・トラブル");
+  const isEquipmentTroubleMajor =
+    (mode === "answer" && selectedMajor === "機器トラブル") ||
+    (mode === "learn" && learnMajor === "機器トラブル");
+
+  // 機器トラブル（「困る」）は現状 sad ポーズで表示（専用画像ができたら差し替え可能）
+  const isTroubleOrSad = isClaimMajor || isEquipmentTroubleMajor;
+
+  const currentExpressionLabel = dbError
+    ? "悲しむ"
+    : savedMessage
+    ? "喜ぶ"
+    : isLoadingCases || isAskingAI || isSaving || selectedBranch === "consult"
+    ? "泳ぐ"
+    : isSelectingBranch
+    ? "考える"
+    : isIdleMajor
+    ? "寝る"
+    : isEquipmentTroubleMajor
+    ? "困る"
+    : isClaimMajor
+    ? "悲しい"
+    : isServicingMajor
+    ? "食べる"
+    : "案内する";
 
   const characterPoseKey = dbError
     ? "sad"
@@ -580,6 +598,8 @@ export default function Home() {
     ? "think"
     : isIdleMajor
     ? "sleep"
+    : isTroubleOrSad
+    ? "sad"
     : isServicingMajor
     ? "eat"
     : "guide";
@@ -1151,7 +1171,7 @@ export default function Home() {
       {/* 下部固定エリア：左にキャラクター、右に横長吹き出し */}
       <footer className="bg-white/95 backdrop-blur border-t border-slate-200 px-5 py-3 sticky bottom-0 z-20 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]">
         <div className="max-w-5xl mx-auto flex items-center gap-4">
-          {/* キャラクターエリア（前例モードはうなジュウ主役、学習モードはうなどん主役） */}
+          {/* キャラクターエリア（前例モードはウナジュウ主役、学習モードはうなどん主役） */}
           <div className="flex items-center gap-2 shrink-0">
             <div className="w-20 h-20 rounded-2xl bg-amber-50 border-2 border-amber-200 flex items-center justify-center p-1 shadow-xs overflow-hidden">
               <img
@@ -1177,4 +1197,4 @@ export default function Home() {
       </footer>
     </div>
   );
-}
+}  
