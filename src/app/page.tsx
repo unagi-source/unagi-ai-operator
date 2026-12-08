@@ -563,12 +563,25 @@ export default function Home() {
 
   const mainCharacterKey = mode === "answer" ? "unaju" : "unadon";
 
+  const isSelectingBranch =
+    mode === "answer" && canShowBranch && !selectedBranch;
+  const isServicingMajor =
+    (mode === "answer" && selectedMajor === "接客") ||
+    (mode === "learn" && learnMajor === "接客");
+  const isIdleMajor = mode === "answer" && selectedMajor === "手が空いた時";
+
   const characterPoseKey = dbError
     ? "sad"
-    : isLoadingCases || isAskingAI || isSaving
-    ? "think"
     : savedMessage
     ? "happy"
+    : isLoadingCases || isAskingAI || isSaving || selectedBranch === "consult"
+    ? "swim"
+    : isSelectingBranch
+    ? "think"
+    : isIdleMajor
+    ? "sleep"
+    : isServicingMajor
+    ? "eat"
     : "guide";
 
   const characterImageSrc = `/characters/${mainCharacterKey}-${characterPoseKey}.png`;
