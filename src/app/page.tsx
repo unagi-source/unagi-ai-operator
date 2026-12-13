@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { db } from "@/lib/firebase";
 import {
   collection,
@@ -564,7 +565,9 @@ export default function Home() {
   const isServicingMajor =
     (mode === "answer" && selectedMajor === "接客") ||
     (mode === "learn" && learnMajor === "接客");
-  const isIdleMajor = mode === "answer" && selectedMajor === "手が空いた時";
+  const isIdleMajor =
+    (mode === "answer" && selectedMajor === "手が空いた時") ||
+    (mode === "learn" && learnMajor === "手が空いた時");
   const isClaimMajor =
     (mode === "answer" && selectedMajor === "クレーム・要望・トラブル") ||
     (mode === "learn" && learnMajor === "クレーム・要望・トラブル");
@@ -654,7 +657,7 @@ export default function Home() {
       style={SOFT_ROUND_FONT_STYLE}
       className="min-h-screen bg-[#FFFDF9] text-[#4A3728] flex flex-col justify-between"
     >
-      {/* 上部3枠固定バー（左：ホームに戻る／中央：題名／右：モード切り替え） */}
+      {/* 上部3枠固定バー（左：ホームに戻る／中央：題名／右：キャラ紹介＆モード切り替え） */}
       <header className="bg-[#FFF9EE]/95 border-b-2 border-[#EAD8BE] px-4 py-3 sticky top-0 z-20 shadow-xs">
         <div className="max-w-5xl mx-auto grid grid-cols-3 items-center gap-2">
           {/* 左枠：ホームに戻る */}
@@ -678,14 +681,20 @@ export default function Home() {
             </h1>
           </div>
 
-          {/* 右枠：モード切り替え */}
-          <div className="flex justify-end">
+          {/* 右枠：キャラ紹介＆モード切り替え */}
+          <div className="flex justify-end items-center gap-2">
+            <Link
+              href="/characters"
+              className="text-sm sm:text-base font-extrabold text-[#6E4B2A] bg-[#FFF3DC] hover:bg-[#FFE8C2] border-2 border-[#E2BA82] px-3 sm:px-4 py-2.5 rounded-2xl transition whitespace-nowrap"
+            >
+              キャラ紹介
+            </Link>
             <button
               type="button"
               onClick={() =>
                 setMode((prev) => (prev === "answer" ? "learn" : "answer"))
               }
-              className="text-base font-extrabold text-[#8A4618] bg-[#FFE8CC] hover:bg-[#FFDCAD] border-2 border-[#E7B57C] px-4 py-2.5 rounded-2xl transition truncate"
+              className="text-sm sm:text-base font-extrabold text-[#8A4618] bg-[#FFE8CC] hover:bg-[#FFDCAD] border-2 border-[#E7B57C] px-3 sm:px-4 py-2.5 rounded-2xl transition truncate"
             >
               {mode === "answer" ? "学習モードへ" : "前例モードへ"}
             </button>
@@ -1184,7 +1193,7 @@ export default function Home() {
         <div className="max-w-5xl mx-auto flex items-center gap-3">
           {/* キャラクターエリア（枠のすぐ下に主役名を表示） */}
           <div className="flex flex-col items-center gap-1.5 shrink-0">
-            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-[#FFF6D6] border-[3px] border-[#EAB64D] flex items-center justify-center p-1.5 shadow-xs overflow-hidden">
+            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white border-[3px] border-[#EAB64D] flex items-center justify-center p-1.5 shadow-xs overflow-hidden">
               <img
                 src={characterImageSrc}
                 alt={`${mainCharacterBadgeLabel}（${currentExpressionLabel}）`}
