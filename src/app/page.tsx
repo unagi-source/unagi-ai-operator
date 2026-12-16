@@ -7,9 +7,18 @@ import {
   collection,
   getDocs,
   addDoc,
+  updateDoc,
+  deleteDoc,
+  doc,
   query,
   orderBy,
 } from "firebase/firestore";
+
+type EditHistoryEntry = {
+  editedAt: string;
+  editor: string;
+  note: string;
+};
 
 type CaseItem = {
   id: string;
@@ -18,7 +27,11 @@ type CaseItem = {
   subChoice?: string;
   question: string;
   answer: string;
+  assignee?: string;
+  learnedAt?: string;
   createdAt?: number;
+  updatedAt?: number;
+  editHistory?: EditHistoryEntry[];
 };
 
 type MinorItem = {
@@ -71,7 +84,8 @@ const INITIAL_CATEGORIES: Record<string, MajorConfig> = {
       },
       {
         name: "営業終了後の来店",
-        description: "閉店後やラストオーダー後にご来店されたお客様への対応はこちら",
+        description:
+          "閉店後やラストオーダー後にご来店されたお客様への対応はこちら",
       },
       {
         name: "お忘れ物対応全般",
@@ -261,8 +275,7 @@ const INITIAL_CATEGORIES: Record<string, MajorConfig> = {
     minors: [
       {
         name: "営業中",
-        description:
-          "営業中、お客様がいる中で手が空いてしまった時",
+        description: "営業中、お客様がいる中で手が空いてしまった時",
       },
       {
         name: "準備中",
@@ -290,6 +303,22 @@ function findMinorItem(
 ): MinorItem | undefined {
   if (!major || !minor) return undefined;
   return INITIAL_CATEGORIES[major]?.minors.find((m) => m.name === minor);
+}
+
+function formatDateJP(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}/${m}/${d}`;
+}
+
+function formatDateTimeJP(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  const hh = String(date.getHours()).padStart(2, "0");
+  const mm = String(date.getMinutes()).padStart(2, "0");
+  return `${y}/${m}/${d} ${hh}:${mm}`;
 }
 
 const SOFT_ROUND_FONT_STYLE: React.CSSProperties = {
@@ -323,6 +352,15 @@ export default function Home() {
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [dbError, setDbError] = useState<string | null>(null);
 
+  // 前例編集（追記）・削除用状態
+  const [editingCase, setEditingCase] = useState<CaseItem | null>(null);
+  const [editAppendText, setEditAppendText] = useState<string>("");
+  const [editEditorName, setEditEditorName] = useState<string>("");
+  const [isUpdatingCase, setIsUpdatingCase] = useState<boolean>(false);
+
+  const [deletingCaseId, setDeletingCaseId] = useState<string | null>(null);
+  const [isDeletingCase, setIsDeletingCase] = useState<boolean>(false);
+
   // 相談チャット用
   const [inputQuestion, setInputQuestion] = useState("");
   const [isAskingAI, setIsAskingAI] = useState<boolean>(false);
@@ -332,11 +370,12 @@ export default function Home() {
   const [learnMajor, setLearnMajor] = useState<string>("接客");
   const [learnMinor, setLearnMinor] = useState<string>("食事イレギュラー");
   const [learnSubChoice, setLearnSubChoice] = useState<string>("");
+  const [learnAssignee, setLearnAssignee] = useState<string>("");
   const [learnQuestion, setLearnQuestion] = useState("");
   const [learnAnswer, setLearnAnswer] = useState("");
   const [savedMessage, setSavedMessage] = useState(false);
 
-  // Firestoreから前例データを取得（空の場合は0件のまま開始）
+  // Firestoreから前例データを取得
   const fetchCases = async () => {
     setIsLoadingCases(true);
     setDbError(null);
@@ -350,6 +389,9 @@ export default function Home() {
       } else {
         const loaded: CaseItem[] = snapshot.docs.map((docSnap) => {
           const data = docSnap.data();
+          const fallbackDate = data.createdAt
+            ? formatDateJP(new Date(data.createdAt))
+            : "";
           return {
             id: docSnap.id,
             major: data.major || "",
@@ -357,7 +399,13 @@ export default function Home() {
             subChoice: data.subChoice || "",
             question: data.question || "",
             answer: data.answer || "",
+            assignee: data.assignee || "",
+            learnedAt: data.learnedAt || fallbackDate,
             createdAt: data.createdAt || 0,
+            updatedAt: data.updatedAt || data.createdAt || 0,
+            editHistory: Array.isArray(data.editHistory)
+              ? data.editHistory
+              : [],
           };
         });
         setCases(loaded);
@@ -386,14 +434,18 @@ export default function Home() {
     setTappedDescriptionMinor(null);
     setChatHistory([]);
     setInputQuestion("");
+    setEditingCase(null);
+    setDeletingCaseId(null);
   };
 
-  // 大枠選択時の遷移（中枠なしなら直接目的分岐へ）
+  // 大枠選択時の遷移
   const handleSelectMajor = (major: string) => {
     setSelectedMajor(major);
     setSelectedSubChoice(null);
     setTappedDescriptionMinor(null);
     setHoveredMinor(null);
+    setEditingCase(null);
+    setDeletingCaseId(null);
     if (INITIAL_CATEGORIES[major]?.noMinor) {
       setSelectedMinor(major);
       setSelectedBranch(null);
@@ -409,6 +461,8 @@ export default function Home() {
     setTappedDescriptionMinor(null);
     setSelectedSubChoice(null);
     setSelectedBranch(null);
+    setEditingCase(null);
+    setDeletingCaseId(null);
   };
 
   const activeMinorItem = findMinorItem(selectedMajor, selectedMinor);
@@ -506,7 +560,7 @@ export default function Home() {
     setMode("learn");
   };
 
-  // 学習データのFirestore保存
+  // 学習データのFirestore保存（担当者・自動学習日を記録）
   const handleSaveLearn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!learnQuestion.trim() || !learnAnswer.trim() || isSaving) return;
@@ -522,15 +576,23 @@ export default function Home() {
     }, 10000);
 
     try {
-      const now = Date.now();
+      const nowDate = new Date();
+      const nowTimestamp = nowDate.getTime();
+      const learnedDateStr = formatDateJP(nowDate);
+      const trimmedAssignee = learnAssignee.trim();
       const isNoMinorMajor = Boolean(INITIAL_CATEGORIES[learnMajor]?.noMinor);
+
       const newCaseData: Omit<CaseItem, "id"> = {
         major: learnMajor,
         minor: isNoMinorMajor ? learnMajor : learnMinor,
         ...(learnSubChoice ? { subChoice: learnSubChoice } : {}),
         question: learnQuestion.trim(),
         answer: learnAnswer.trim(),
-        createdAt: now,
+        assignee: trimmedAssignee || "未記入",
+        learnedAt: learnedDateStr,
+        createdAt: nowTimestamp,
+        updatedAt: nowTimestamp,
+        editHistory: [],
       };
 
       const docRef = await addDoc(collection(db, "cases"), newCaseData);
@@ -549,6 +611,94 @@ export default function Home() {
     } finally {
       clearTimeout(timer);
       setIsSaving(false);
+    }
+  };
+
+  // 前例編集（追記＋履歴保存）を開く
+  const handleOpenEditCase = (item: CaseItem) => {
+    setDeletingCaseId(null);
+    setEditingCase(item);
+    setEditAppendText("");
+    setEditEditorName(item.assignee && item.assignee !== "未記入" ? item.assignee : "");
+  };
+
+  // 前例への追記を保存
+  const handleSaveAppendEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCase || !editAppendText.trim() || isUpdatingCase) return;
+
+    setIsUpdatingCase(true);
+    setDbError(null);
+
+    try {
+      const nowDate = new Date();
+      const editedAtStr = formatDateTimeJP(nowDate);
+      const editorStr = editEditorName.trim() || "担当者未記入";
+      const appendStr = editAppendText.trim();
+
+      const newHistoryEntry: EditHistoryEntry = {
+        editedAt: editedAtStr,
+        editor: editorStr,
+        note: appendStr,
+      };
+
+      const updatedHistory = [
+        ...(editingCase.editHistory || []),
+        newHistoryEntry,
+      ];
+
+      const updatedAnswer = `${editingCase.answer}\n\n【追記 ${editedAtStr} / 担当：${editorStr}】\n${appendStr}`;
+      const updatedTimestamp = nowDate.getTime();
+
+      const caseDocRef = doc(db, "cases", editingCase.id);
+      await updateDoc(caseDocRef, {
+        answer: updatedAnswer,
+        updatedAt: updatedTimestamp,
+        editHistory: updatedHistory,
+      });
+
+      setCases((prev) =>
+        prev.map((c) =>
+          c.id === editingCase.id
+            ? {
+                ...c,
+                answer: updatedAnswer,
+                updatedAt: updatedTimestamp,
+                editHistory: updatedHistory,
+              }
+            : c
+        )
+      );
+
+      setEditingCase(null);
+      setEditAppendText("");
+      setEditEditorName("");
+    } catch (err) {
+      console.error("前例追記エラー:", err);
+      setDbError("前例の追記保存に失敗しました。通信状況を確認してください。");
+    } finally {
+      setIsUpdatingCase(false);
+    }
+  };
+
+  // 前例の削除を実行
+  const handleConfirmDeleteCase = async (caseId: string) => {
+    if (isDeletingCase) return;
+    setIsDeletingCase(true);
+    setDbError(null);
+
+    try {
+      await deleteDoc(doc(db, "cases", caseId));
+      setCases((prev) => prev.filter((c) => c.id !== caseId));
+      if (editingCase?.id === caseId) {
+        setEditingCase(null);
+      }
+      setDeletingCaseId(null);
+    } catch (err) {
+      console.error("前例削除エラー:", err);
+      setDbError("前例の削除に失敗しました。通信状況を確認してください。");
+    } finally {
+      setIsDeletingCase(false);
     }
   };
 
@@ -575,7 +725,6 @@ export default function Home() {
     (mode === "answer" && selectedMajor === "機器トラブル") ||
     (mode === "learn" && learnMajor === "機器トラブル");
 
-  // 機器トラブル（「困る」）は現状 sad ポーズで表示（専用画像ができたら差し替え可能）
   const isTroubleOrSad = isClaimMajor || isEquipmentTroubleMajor;
 
   const currentExpressionLabel = dbError
@@ -623,13 +772,13 @@ export default function Home() {
     ? "ちょっと通信や設定でつまずいちゃったみたい。落ち着いて確認しようね。"
     : mode === "learn"
     ? savedMessage
-      ? "ばっちり覚えられたよ！現場でもすぐ確認できるからね。"
-      : "新しい対応ルールを覚えさせる画面だよ。現場で迷わないように残しておこう！"
+      ? "ばっちり覚えられたよ！担当と学習日も一緒に残しておいたからね。"
+      : "新しい対応ルールを覚えさせる画面だよ。担当者と日付も残してあとから見返しやすくしよう！"
     : selectedBranch === "cases"
     ? isLoadingCases
       ? "過去に同じようなケースがあったか確認します..."
       : filteredCases.length > 0
-      ? "似たケースの前例が見つかったよ！対応の手順を確認してみてね。"
+      ? "似たケースの前例が見つかったよ！追記や削除もここからできるからね。"
       : "まだ登録されていないみたい。必要ならAIに相談してみよう！"
     : selectedBranch === "consult"
     ? isAskingAI
@@ -939,10 +1088,10 @@ export default function Home() {
               </div>
             )}
 
-            {/* STEP 4-A: 前例一覧 */}
+            {/* STEP 4-A: 前例一覧（＋担当者・学習日・前例編集[追記/削除]） */}
             {selectedBranch === "cases" && (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
+              <div className="space-y-5">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <h2 className="text-xl font-extrabold text-[#5C412B]">
                     登録されている前例・対応方法
                   </h2>
@@ -953,6 +1102,83 @@ export default function Home() {
                     見つからないのでAIに聞く →
                   </button>
                 </div>
+
+                {/* 前例編集（追記）パネル */}
+                {editingCase && (
+                  <div className="bg-[#FFF8EB] rounded-3xl p-6 border-[3px] border-[#E37A29] shadow-xs space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-lg font-extrabold text-[#8A4618]">
+                        前例編集（追記）：Q. {editingCase.question}
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCase(null);
+                          setEditAppendText("");
+                        }}
+                        className="text-sm font-extrabold text-[#6E4B2A] bg-white border-2 border-[#DEC39B] px-3 py-1 rounded-xl hover:bg-[#FFF3E0]"
+                      >
+                        閉じる
+                      </button>
+                    </div>
+
+                    <div className="bg-white rounded-2xl p-4 border border-[#E6CEAC] text-sm font-bold text-[#5C412B] whitespace-pre-line">
+                      <div className="text-xs font-extrabold text-[#8B6B4F] mb-1">
+                        現在の対応内容
+                      </div>
+                      {editingCase.answer}
+                    </div>
+
+                    <form onSubmit={handleSaveAppendEdit} className="space-y-3">
+                      <div>
+                        <label className="block text-sm font-extrabold text-[#5C412B] mb-1">
+                          追記する担当者（役職・名前など）
+                        </label>
+                        <input
+                          type="text"
+                          value={editEditorName}
+                          onChange={(e) => setEditEditorName(e.target.value)}
+                          placeholder="例：ホールリーダー 佐藤 / 副店長"
+                          className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-2.5 bg-white text-base font-bold text-[#4A3728]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-extrabold text-[#5C412B] mb-1">
+                          追記する内容（「いつ・誰が追記したか」とあわせて残ります）
+                        </label>
+                        <textarea
+                          required
+                          rows={3}
+                          value={editAppendText}
+                          onChange={(e) => setEditAppendText(e.target.value)}
+                          placeholder="例：繁忙期は焼き場が混み合うため、事前に確認してから案内する旨を追記"
+                          className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-2.5 bg-white text-base font-bold text-[#4A3728]"
+                        />
+                      </div>
+
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCase(null);
+                            setEditAppendText("");
+                          }}
+                          className="bg-white hover:bg-[#FFF3E0] text-[#5C412B] font-extrabold px-4 py-2.5 rounded-2xl border-2 border-[#DEC39B] text-sm"
+                        >
+                          キャンセル
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={isUpdatingCase}
+                          className="bg-[#E07A28] hover:bg-[#C86619] disabled:bg-[#DFC9AB] text-white font-extrabold px-5 py-2.5 rounded-2xl border-2 border-[#B35710] text-sm"
+                        >
+                          {isUpdatingCase ? "追記を保存中..." : "履歴を残して追記する"}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                )}
 
                 {isLoadingCases ? (
                   <div className="bg-[#FFFDF9] rounded-3xl p-8 text-center border-2 border-[#EAD8BE] text-base font-bold text-[#8B6B4F]">
@@ -971,29 +1197,117 @@ export default function Home() {
                     </button>
                   </div>
                 ) : (
-                  filteredCases.map((item) => (
-                    <div
-                      key={item.id}
-                      className="bg-[#FFFDF9] rounded-3xl p-6 border-2 border-[#E6CEAC] shadow-xs space-y-3"
-                    >
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="inline-block bg-[#F7E8D0] text-[#7A5229] border border-[#DFC299] text-sm font-extrabold px-3 py-1 rounded-full">
-                          ケース
-                        </span>
-                        {item.subChoice && (
-                          <span className="inline-block bg-[#FFEAD0] text-[#9A4E16] border border-[#E6B882] text-sm font-extrabold px-3 py-1 rounded-full">
-                            {item.subChoice}
-                          </span>
+                  filteredCases.map((item) => {
+                    const isConfirmingDelete = deletingCaseId === item.id;
+                    return (
+                      <div
+                        key={item.id}
+                        className="bg-[#FFFDF9] rounded-3xl p-6 border-2 border-[#E6CEAC] shadow-xs space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-3 flex-wrap">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="inline-block bg-[#F7E8D0] text-[#7A5229] border border-[#DFC299] text-sm font-extrabold px-3 py-1 rounded-full">
+                              ケース
+                            </span>
+                            {item.subChoice && (
+                              <span className="inline-block bg-[#FFEAD0] text-[#9A4E16] border border-[#E6B882] text-sm font-extrabold px-3 py-1 rounded-full">
+                                {item.subChoice}
+                              </span>
+                            )}
+                            {item.learnedAt && (
+                              <span className="inline-block bg-[#FFF7E8] text-[#6E5239] border border-[#E6CEAC] text-xs font-extrabold px-3 py-1 rounded-full">
+                                学習日：{item.learnedAt}
+                              </span>
+                            )}
+                            {item.assignee && (
+                              <span className="inline-block bg-[#F7F3E6] text-[#6E5A27] border border-[#C9B482] text-xs font-extrabold px-3 py-1 rounded-full">
+                                担当：{item.assignee}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* 前例編集（編集・削除）ボタン */}
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditCase(item)}
+                              className="text-xs sm:text-sm font-extrabold text-[#8A4618] bg-[#FFF5E4] hover:bg-[#FFEAD0] border-2 border-[#E4C295] px-3 py-1.5 rounded-xl transition"
+                            >
+                              編集（追記）
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDeletingCaseId((prev) =>
+                                  prev === item.id ? null : item.id
+                                )
+                              }
+                              className="text-xs sm:text-sm font-extrabold text-[#9E3B28] bg-[#FFF0EC] hover:bg-[#FFE0D8] border-2 border-[#F3B7A8] px-3 py-1.5 rounded-xl transition"
+                            >
+                              削除
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* 削除確認ステップ */}
+                        {isConfirmingDelete && (
+                          <div className="bg-[#FFF0EC] border-2 border-[#F3B7A8] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                            <p className="text-sm font-extrabold text-[#9E3B28]">
+                              本当にこの前例を削除しますか？削除すると元に戻せません。
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setDeletingCaseId(null)}
+                                className="bg-white hover:bg-[#FFF9EE] text-[#5C412B] font-extrabold px-3.5 py-1.5 rounded-xl border border-[#DEC39B] text-xs sm:text-sm"
+                              >
+                                やめる
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isDeletingCase}
+                                onClick={() => handleConfirmDeleteCase(item.id)}
+                                className="bg-[#C9442B] hover:bg-[#A9341E] disabled:bg-[#E7A89C] text-white font-extrabold px-4 py-1.5 rounded-xl text-xs sm:text-sm"
+                              >
+                                {isDeletingCase ? "削除中..." : "本当に削除する"}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        <p className="font-extrabold text-[#4A3728] text-lg">
+                          Q. {item.question}
+                        </p>
+                        <div className="bg-[#FFF7E8] rounded-2xl p-4 text-[#543D29] text-base font-bold whitespace-pre-line leading-relaxed border-2 border-[#F0DCBC]">
+                          {item.answer}
+                        </div>
+
+                        {/* 追記履歴一覧 */}
+                        {item.editHistory && item.editHistory.length > 0 && (
+                          <div className="bg-[#FFFDF9] rounded-2xl p-3.5 border border-[#EAD8BE] space-y-2">
+                            <div className="text-xs font-extrabold text-[#8B6B4F]">
+                              追記履歴（{item.editHistory.length}件）
+                            </div>
+                            <ul className="space-y-1.5 text-xs font-bold text-[#5C412B]">
+                              {item.editHistory.map((h, i) => (
+                                <li
+                                  key={i}
+                                  className="bg-[#FFF9EE] rounded-xl px-3 py-2 border border-[#F0DCBC]"
+                                >
+                                  <span className="font-extrabold text-[#8A4618]">
+                                    {h.editedAt}（担当：{h.editor}）
+                                  </span>
+                                  <div className="mt-0.5 whitespace-pre-line">
+                                    {h.note}
+                                  </div>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
                         )}
                       </div>
-                      <p className="font-extrabold text-[#4A3728] text-lg">
-                        Q. {item.question}
-                      </p>
-                      <div className="bg-[#FFF7E8] rounded-2xl p-4 text-[#543D29] text-base font-bold whitespace-pre-line leading-relaxed border-2 border-[#F0DCBC]">
-                        {item.answer}
-                      </div>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             )}
@@ -1145,6 +1459,30 @@ export default function Home() {
                     </select>
                   </div>
                 )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-base font-extrabold text-[#5C412B] mb-1">
+                    担当者（自由記入）
+                  </label>
+                  <input
+                    type="text"
+                    value={learnAssignee}
+                    onChange={(e) => setLearnAssignee(e.target.value)}
+                    placeholder="例：店長 鈴木 / ホール 山田"
+                    className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-base font-bold text-[#4A3728]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-base font-extrabold text-[#5C412B] mb-1">
+                    学習した日付（自動記録）
+                  </label>
+                  <div className="w-full border-2 border-[#EAD8BE] rounded-2xl px-4 py-3 bg-[#FFF9EE] text-base font-extrabold text-[#6E4B2A]">
+                    保存時に自動記録（本日：{formatDateJP()}）
+                  </div>
+                </div>
+              </div>
 
               <div>
                 <label className="block text-base font-extrabold text-[#5C412B] mb-1">

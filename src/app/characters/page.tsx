@@ -9,6 +9,18 @@ type PoseInfo = {
   sceneMemo: string;
 };
 
+type CharacterProfile = {
+  id: "unaju" | "unadon";
+  name: string;
+  roleBadge: string;
+  badgeStyle: string;
+  avatarSrc: string;
+  avatarAlt: string;
+  catchphrase: string;
+  summary: string;
+  favoritePlace: string;
+};
+
 const POSES: PoseInfo[] = [
   {
     key: "guide",
@@ -47,6 +59,34 @@ const POSES: PoseInfo[] = [
   },
 ];
 
+const CHARACTERS: Record<"unaju" | "unadon", CharacterProfile> = {
+  unaju: {
+    id: "unaju",
+    name: "うなジュウ",
+    roleBadge: "前例モード担当",
+    badgeStyle: "text-[#8A4618] bg-[#FFE8CC] border-[#E7B57C]",
+    avatarSrc: "/characters/unaju-guide.png",
+    avatarAlt: "うなジュウ プロフィール画像",
+    catchphrase: "ぼくがみんなをサポートするよ！",
+    summary:
+      "とにかく「自由（マイペース）」。風の向くまま、気の向くままにふわふわ移動。嫌なことは扇子をパタパタあおいで吹き飛ばしちゃう。どこにでもスルッと入り込むよ！うなどんが「美味しいどん！」と夢中で食べていると、うなジュウが横からスルッと一口もらっていくよ。",
+    favoritePlace:
+      "美味しい匂いのする店舗の裏手や、お弁当を食べている人の足元（おねだり待ち）。",
+  },
+  unadon: {
+    id: "unadon",
+    name: "うなどん",
+    roleBadge: "学習モード担当",
+    badgeStyle: "text-[#6E5A27] bg-[#F7F3E6] border-[#C9B482]",
+    avatarSrc: "/characters/unadon-guide.png",
+    avatarAlt: "うなどん プロフィール画像",
+    catchphrase: "おらと一緒に学習するどん〜",
+    summary:
+      "どっしり構えていて、実はちょっとお世話焼き。だけど食べ物のことになると我を忘れる食いしん坊。重みがあるので基本歩くのがゆっくり。お腹が空くと動けなくなることも…。うなジュウが疲れると、うなどんの頭や背中にくるっと巻きついてタクシー代わりにするよ。うなどんは「重いどん！」といいつつ運んであげる。",
+    favoritePlace: "日当たりのいい屋根の上や、風通しのいい軒先。",
+  },
+};
+
 const SOFT_ROUND_FONT_STYLE: React.CSSProperties = {
   fontFamily:
     '"Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "BIZ UDPGothic", sans-serif',
@@ -56,6 +96,10 @@ export default function CharactersPage() {
   const [selectedChar, setSelectedChar] = useState<"unaju" | "unadon">(
     "unaju"
   );
+
+  const unaju = CHARACTERS.unaju;
+  const unadon = CHARACTERS.unadon;
+  const activeCharacter = CHARACTERS[selectedChar];
 
   return (
     <div
@@ -76,13 +120,13 @@ export default function CharactersPage() {
 
           <div className="text-center px-1">
             <h1 className="font-extrabold text-lg sm:text-2xl text-[#4A3728] truncate">
-              キャラクター紹介（枠）
+              キャラクター紹介
             </h1>
           </div>
 
           <div className="flex justify-end">
             <span className="text-xs sm:text-sm font-extrabold text-[#8A4618] bg-[#FFE8CC] border-2 border-[#E7B57C] px-3 py-2 rounded-2xl whitespace-nowrap">
-              差し替え用レイアウト
+              2人のなかま紹介
             </span>
           </div>
         </div>
@@ -92,90 +136,64 @@ export default function CharactersPage() {
       <main className="flex-1 max-w-5xl w-full mx-auto px-6 py-6 space-y-8">
         {/* キャラクター2人のプロフィール枠 */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {/* うなジュウ枠 */}
-          <div
-            onClick={() => setSelectedChar("unaju")}
-            className={`cursor-pointer rounded-3xl p-6 border-[3px] transition shadow-xs ${
-              selectedChar === "unaju"
-                ? "bg-[#FFF8EB] border-[#E37A29]"
-                : "bg-white border-[#E6CEAC] hover:border-[#D99B52]"
-            }`}
-          >
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-24 h-24 rounded-3xl bg-white border-[3px] border-[#EAB64D] flex items-center justify-center p-1.5 shrink-0 overflow-hidden">
-                <img
-                  src="/characters/unaju-guide.png"
-                  alt="うなジュウ プロフィール画像枠"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div>
-                <span className="inline-block text-xs font-extrabold text-[#8A4618] bg-[#FFE8CC] border border-[#E7B57C] px-3 py-0.5 rounded-full mb-1">
-                  前例モード担当（枠）
-                </span>
-                <h2 className="text-2xl font-extrabold text-[#4A3728]">
-                  うなジュウ
-                </h2>
-                <p className="text-sm font-bold text-[#8B6B4F]">
-                  ※ ここにキャッチコピーや役割の枠を用意しています
-                </p>
-              </div>
-            </div>
+          {[unaju, unadon].map((char) => {
+            const isSelected = selectedChar === char.id;
+            return (
+              <div
+                key={char.id}
+                onClick={() => setSelectedChar(char.id)}
+                className={`cursor-pointer rounded-3xl p-6 border-[3px] transition shadow-xs flex flex-col justify-between gap-4 ${
+                  isSelected
+                    ? "bg-[#FFF8EB] border-[#E37A29]"
+                    : "bg-white border-[#E6CEAC] hover:border-[#D99B52]"
+                }`}
+              >
+                <div className="flex items-center gap-4">
+                  <div className="w-24 h-24 rounded-3xl bg-white border-[3px] border-[#EAB64D] flex items-center justify-center p-1.5 shrink-0 overflow-hidden">
+                    <img
+                      src={char.avatarSrc}
+                      alt={char.avatarAlt}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <span
+                      className={`inline-block text-xs font-extrabold border px-3 py-0.5 rounded-full mb-1 ${char.badgeStyle}`}
+                    >
+                      {char.roleBadge}
+                    </span>
+                    <h2 className="text-2xl font-extrabold text-[#4A3728]">
+                      {char.name}
+                    </h2>
+                    <p className="text-sm font-extrabold text-[#B55414] mt-0.5 leading-snug">
+                      「{char.catchphrase}」
+                    </p>
+                  </div>
+                </div>
 
-            <div className="bg-white rounded-2xl p-4 border-2 border-[#F0DCBC] text-sm font-bold text-[#5C412B] leading-relaxed">
-              【プロフィール文言 差し替え枠】
-              <br />
-              ここに「うなジュウ」の性格・好きなこと・現場での立ち位置などをあとから書き込めます。
-            </div>
-          </div>
-
-          {/* うなどん枠 */}
-          <div
-            onClick={() => setSelectedChar("unadon")}
-            className={`cursor-pointer rounded-3xl p-6 border-[3px] transition shadow-xs ${
-              selectedChar === "unadon"
-                ? "bg-[#FFF8EB] border-[#E37A29]"
-                : "bg-white border-[#E6CEAC] hover:border-[#D99B52]"
-            }`}
-          >
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-24 h-24 rounded-3xl bg-white border-[3px] border-[#EAB64D] flex items-center justify-center p-1.5 shrink-0 overflow-hidden">
-                <img
-                  src="/characters/unadon-guide.png"
-                  alt="うなどん プロフィール画像枠"
-                  className="w-full h-full object-contain"
-                />
+                <div className="bg-white rounded-2xl p-4 border-2 border-[#F0DCBC] text-sm font-bold text-[#5C412B] leading-relaxed space-y-3">
+                  <p>{char.summary}</p>
+                  <div className="pt-2 border-t border-dashed border-[#EBD6B7] text-xs sm:text-sm text-[#6E4B2A]">
+                    <span className="font-extrabold text-[#8A4618]">
+                      お気に入りの場所：
+                    </span>
+                    {char.favoritePlace}
+                  </div>
+                </div>
               </div>
-              <div>
-                <span className="inline-block text-xs font-extrabold text-[#6E5A27] bg-[#F7F3E6] border border-[#C9B482] px-3 py-0.5 rounded-full mb-1">
-                  学習モード担当（枠）
-                </span>
-                <h2 className="text-2xl font-extrabold text-[#4A3728]">
-                  うなどん
-                </h2>
-                <p className="text-sm font-bold text-[#8B6B4F]">
-                  ※ ここにキャッチコピーや役割の枠を用意しています
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl p-4 border-2 border-[#F0DCBC] text-sm font-bold text-[#5C412B] leading-relaxed">
-              【プロフィール文言 差し替え枠】
-              <br />
-              ここに「うなどん」の性格・好きなこと・現場での立ち位置などをあとから書き込めます。
-            </div>
-          </div>
+            );
+          })}
         </section>
 
-        {/* 7ポーズ一覧ギャラリー枠 */}
+        {/* ポーズ一覧ギャラリー */}
         <section className="bg-[#FFF9EE] rounded-3xl p-6 border-2 border-[#EAD8BE] space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xl sm:text-2xl font-extrabold text-[#4A3728]">
-                7ポーズ一覧枠（{selectedChar === "unaju" ? "うなジュウ" : "うなどん"}）
+                ポーズ一覧（{activeCharacter.name}）
               </h2>
               <p className="text-sm font-bold text-[#8B6B4F]">
-                あとから紹介用の別画像やポーズ説明文に差し替えられる枠です
+                「{activeCharacter.catchphrase}」— 表情や動きのバリエーション枠
               </p>
             </div>
 
@@ -214,7 +232,7 @@ export default function CharactersPage() {
                 <div className="w-28 h-28 rounded-3xl bg-white border-[3px] border-[#EAB64D] flex items-center justify-center p-2 overflow-hidden">
                   <img
                     src={`/characters/${selectedChar}-${pose.key}.png`}
-                    alt={`${selectedChar}-${pose.key}`}
+                    alt={`${activeCharacter.name} - ${pose.label}`}
                     className="w-full h-full object-contain"
                   />
                 </div>
