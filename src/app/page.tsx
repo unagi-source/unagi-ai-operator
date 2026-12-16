@@ -769,16 +769,16 @@ export default function Home() {
   );
 
   const bubbleMessage = dbError
-    ? "ちょっと通信や設定でつまずいちゃったみたい。落ち着いて確認しようね。"
+    ? "少々お待ちください。"
     : mode === "learn"
     ? savedMessage
-      ? "ばっちり覚えられたよ！担当と学習日も一緒に残しておいたからね。"
+      ? "ばっちり覚えました！"
       : "新しい対応ルールを覚えさせる画面だよ。担当者と日付も残してあとから見返しやすくしよう！"
     : selectedBranch === "cases"
     ? isLoadingCases
       ? "過去に同じようなケースがあったか確認します..."
       : filteredCases.length > 0
-      ? "似たケースの前例が見つかったよ！追記や削除もここからできるからね。"
+      ? "似たケースの前例が見つかりました。"
       : "まだ登録されていないみたい。必要ならAIに相談してみよう！"
     : selectedBranch === "consult"
     ? isAskingAI
@@ -1138,7 +1138,7 @@ export default function Home() {
                           type="text"
                           value={editEditorName}
                           onChange={(e) => setEditEditorName(e.target.value)}
-                          placeholder="例：ホールリーダー 佐藤 / 副店長"
+                          placeholder="例：西澤 / 大杉"
                           className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-2.5 bg-white text-base font-bold text-[#4A3728]"
                         />
                       </div>
@@ -1469,7 +1469,7 @@ export default function Home() {
                     type="text"
                     value={learnAssignee}
                     onChange={(e) => setLearnAssignee(e.target.value)}
-                    placeholder="例：店長 鈴木 / ホール 山田"
+                    placeholder="例：西澤 / 山口"
                     className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-base font-bold text-[#4A3728]"
                   />
                 </div>
