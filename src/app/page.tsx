@@ -799,7 +799,7 @@ export default function Home() {
       ? selectedMinor
       : selectedMajor
       ? selectedMajor
-      : "現場サポート AI主任";
+      : "岡谷本店店舗前例帳";
 
   return (
     <div
