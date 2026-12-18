@@ -341,6 +341,11 @@ export default function Home() {
     "cases" | "consult" | null
   >(null);
 
+  // ステップ2: 大枠内キーワード検索＆キャッシュ内横断検索
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [showCachedCrossSearch, setShowCachedCrossSearch] =
+    useState<boolean>(false);
+
   // 説明文表示用（ホバーまたはタップで下部吹き出しに表示）
   const [hoveredMinor, setHoveredMinor] = useState<string | null>(null);
   const [tappedDescriptionMinor, setTappedDescriptionMinor] = useState<
@@ -442,6 +447,8 @@ export default function Home() {
     setSelectedMinor(null);
     setSelectedSubChoice(null);
     setSelectedBranch(null);
+    setSearchQuery("");
+    setShowCachedCrossSearch(false);
     setHoveredMinor(null);
     setTappedDescriptionMinor(null);
     setChatHistory([]);
@@ -454,6 +461,8 @@ export default function Home() {
   const handleSelectMajor = (major: string) => {
     setSelectedMajor(major);
     setSelectedSubChoice(null);
+    setSearchQuery("");
+    setShowCachedCrossSearch(false);
     setTappedDescriptionMinor(null);
     setHoveredMinor(null);
     setEditingCase(null);
@@ -471,6 +480,8 @@ export default function Home() {
   // 中枠選択時の遷移
   const handleSelectMinor = (minorItem: MinorItem) => {
     setSelectedMinor(minorItem.name);
+    setSearchQuery("");
+    setShowCachedCrossSearch(false);
     setTappedDescriptionMinor(null);
     setSelectedSubChoice(null);
     setSelectedBranch(null);
@@ -491,7 +502,9 @@ export default function Home() {
     : false;
   const isLoadingCurrentMajor =
     Boolean(selectedMajor) && loadingMajor === selectedMajor;
-  const currentMajorCases = selectedMajor ? casesByMajor[selectedMajor] ?? [] : [];
+  const currentMajorCases = selectedMajor
+    ? casesByMajor[selectedMajor] ?? []
+    : [];
   const cachedAllCases = Object.values(casesByMajor).flat();
 
   // 選択中の大枠・中枠・（あれば）サブ選択に一致する前例を抽出
@@ -507,6 +520,34 @@ export default function Home() {
     return true;
   });
 
+  // キーワード部分一致ヘルパー（大枠内検索・キャッシュ横断検索で共通利用）
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const matchesQuery = (c: CaseItem) => {
+    if (!normalizedQuery) return true;
+    const targetText = [
+      c.major,
+      c.minor,
+      c.subChoice || "",
+      c.question,
+      c.answer,
+      c.assignee || "",
+    ]
+      .join(" ")
+      .toLowerCase();
+    return targetText.includes(normalizedQuery);
+  };
+
+  const searchedCases = filteredCases.filter(matchesQuery);
+
+  const cachedCrossSearchCases =
+    normalizedQuery && showCachedCrossSearch
+      ? cachedAllCases.filter(
+          (c) => c.major !== selectedMajor && matchesQuery(c)
+        )
+      : [];
+
+  const unloadedMajorCount = MAJOR_KEYS.filter((m) => !loadedMajors[m]).length;
+
   // Gemini API を使ったAI主任への相談
   const handleAskAI = async () => {
     if (!inputQuestion.trim() || isAskingAI) return;
@@ -518,7 +559,11 @@ export default function Home() {
 
     try {
       const targetCases =
-        filteredCases.length > 0 ? filteredCases : cachedAllCases;
+        searchedCases.length > 0
+          ? searchedCases
+          : filteredCases.length > 0
+          ? filteredCases
+          : cachedAllCases;
 
       const res = await fetch("/api/consult", {
         method: "POST",
@@ -817,8 +862,12 @@ export default function Home() {
     : selectedBranch === "cases"
     ? isLoadingCurrentMajor
       ? "選択した場面の前例を読み込み中だよ..."
+      : normalizedQuery
+      ? searchedCases.length > 0
+        ? `「${searchQuery.trim()}」で${searchedCases.length}件見つかったよ！`
+        : "この場面では見つからなかったよ。開いたことがある他の場面も探してみる？"
       : filteredCases.length > 0
-      ? "似たケースの前例が見つかったよ！追記や削除もここからできるからね。"
+      ? "似たケースの前例が見つかったよ！キーワード検索でもすぐ絞れるからね。"
       : "まだ登録されていないみたい。必要ならAIに相談してみよう！"
     : selectedBranch === "consult"
     ? isAskingAI
@@ -995,10 +1044,19 @@ export default function Home() {
                   </h2>
                   <p className="text-sm font-bold text-[#8B6B4F] mb-4">
                     ※ 「説明」をタップすると下の吹き出しに詳細が表示されます
+                    {isCurrentMajorLoaded
+                      ? "（読み込み済みの件数を表示中・0 read）"
+                      : ""}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {INITIAL_CATEGORIES[selectedMajor].minors.map(
                       (minorItem) => {
+                        const minorCaseCount = isCurrentMajorLoaded
+                          ? currentMajorCases.filter(
+                              (c) => c.minor === minorItem.name
+                            ).length
+                          : null;
+
                         return (
                           <div
                             key={minorItem.name}
@@ -1019,9 +1077,16 @@ export default function Home() {
                                 onClick={() => handleSelectMinor(minorItem)}
                                 className="text-left flex-1 group"
                               >
-                                <span className="text-lg font-extrabold text-[#4A3728] group-hover:text-[#A84D14] block leading-snug">
-                                  {minorItem.name}
-                                </span>
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-lg font-extrabold text-[#4A3728] group-hover:text-[#A84D14] leading-snug">
+                                    {minorItem.name}
+                                  </span>
+                                  {minorCaseCount !== null && (
+                                    <span className="text-xs font-extrabold text-[#7A5229] bg-[#F7E8D0] border border-[#DFC299] px-2.5 py-0.5 rounded-full">
+                                      {minorCaseCount}件
+                                    </span>
+                                  )}
+                                </div>
                               </button>
 
                               {minorItem.description && (
@@ -1130,13 +1195,22 @@ export default function Home() {
               </div>
             )}
 
-            {/* STEP 4-A: 前例一覧（＋担当者・学習日・前例編集[追記/削除]） */}
+            {/* STEP 4-A: 前例一覧（＋大枠内検索・担当者・学習日・前例編集[追記/削除]） */}
             {selectedBranch === "cases" && (
               <div className="space-y-5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <h2 className="text-xl font-extrabold text-[#5C412B]">
-                    登録されている前例・対応方法
-                  </h2>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-xl font-extrabold text-[#5C412B]">
+                      登録されている前例・対応方法
+                    </h2>
+                    {isCurrentMajorLoaded && (
+                      <span className="text-xs font-extrabold text-[#7A5229] bg-[#F7E8D0] border border-[#DFC299] px-3 py-1 rounded-full">
+                        {normalizedQuery
+                          ? `表示中：${searchedCases.length}件 / 全${filteredCases.length}件`
+                          : `全${filteredCases.length}件`}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-3">
                     {selectedMajor && (
                       <button
@@ -1157,6 +1231,32 @@ export default function Home() {
                       見つからないのでAIに聞く →
                     </button>
                   </div>
+                </div>
+
+                {/* 大枠内キーワード検索バー（0 read） */}
+                <div className="bg-[#FFF9EE] rounded-2xl p-3.5 border-2 border-[#EAD8BE] flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setShowCachedCrossSearch(false);
+                    }}
+                    placeholder="この場面の中でキーワード検索（例：白焼、アレルギー、担当名）"
+                    className="flex-1 bg-white border-2 border-[#DEC39B] rounded-xl px-4 py-2 text-base font-bold text-[#4A3728] focus:outline-none focus:border-[#D47A2A]"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery("");
+                        setShowCachedCrossSearch(false);
+                      }}
+                      className="text-sm font-extrabold text-[#6E4B2A] bg-white hover:bg-[#FFF3E0] border-2 border-[#DEC39B] px-3.5 py-2 rounded-xl shrink-0"
+                    >
+                      クリア
+                    </button>
+                  )}
                 </div>
 
                 {/* 前例編集（追記）パネル */}
@@ -1242,20 +1342,70 @@ export default function Home() {
                   <div className="bg-[#FFFDF9] rounded-3xl p-8 text-center border-2 border-[#EAD8BE] text-base font-bold text-[#8B6B4F]">
                     選択した場面の前例を読み込んでいます...
                   </div>
-                ) : filteredCases.length === 0 ? (
-                  <div className="bg-[#FFFDF9] rounded-3xl p-8 text-center border-2 border-[#EAD8BE]">
-                    <p className="text-base font-bold text-[#7A5C43] mb-4">
-                      この項目の前例はまだ登録されていません。
+                ) : searchedCases.length === 0 ? (
+                  <div className="bg-[#FFFDF9] rounded-3xl p-8 text-center border-2 border-[#EAD8BE] space-y-4">
+                    <p className="text-base font-bold text-[#7A5C43]">
+                      {normalizedQuery
+                        ? `「${searchQuery.trim()}」に一致する前例はこの場面にはありません。`
+                        : "この項目の前例はまだ登録されていません。"}
                     </p>
-                    <button
-                      onClick={() => setSelectedBranch("consult")}
-                      className="bg-[#E07A28] hover:bg-[#C86619] text-white text-base font-extrabold px-6 py-3 rounded-2xl border-2 border-[#B35710] transition"
-                    >
-                      AIに相談してみる
-                    </button>
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+                      {normalizedQuery && !showCachedCrossSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setShowCachedCrossSearch(true)}
+                          className="bg-[#FFF5E4] hover:bg-[#FFEAD0] text-[#8A4618] text-base font-extrabold px-5 py-3 rounded-2xl border-2 border-[#E4C295] transition"
+                        >
+                          開いたことがある他の場面も探す（0 read）
+                        </button>
+                      )}
+                      <button
+                        onClick={() => setSelectedBranch("consult")}
+                        className="bg-[#E07A28] hover:bg-[#C86619] text-white text-base font-extrabold px-6 py-3 rounded-2xl border-2 border-[#B35710] transition"
+                      >
+                        AIに相談してみる
+                      </button>
+                    </div>
+                    {normalizedQuery && showCachedCrossSearch && (
+                      <div className="text-left pt-4 border-t border-[#EAD8BE] space-y-3">
+                        <p className="text-sm font-extrabold text-[#6E4B2A]">
+                          キャッシュ済みの他の場面での検索結果（{cachedCrossSearchCases.length}件）
+                          {unloadedMajorCount > 0
+                            ? ` ※未読込の大枠が${unloadedMajorCount}件あります`
+                            : ""}
+                        </p>
+                        {cachedCrossSearchCases.length === 0 ? (
+                          <p className="text-sm font-bold text-[#8B6B4F]">
+                            読み込み済みの他の場面にも一致する前例はありませんでした。
+                          </p>
+                        ) : (
+                          cachedCrossSearchCases.map((item) => (
+                            <div
+                              key={item.id}
+                              className="bg-[#FFF9EE] rounded-2xl p-4 border border-[#E6CEAC] space-y-1.5"
+                            >
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs font-extrabold text-[#8A4618] bg-[#FFEAD0] px-2.5 py-0.5 rounded-full">
+                                  {item.major}
+                                  {item.minor && item.minor !== item.major
+                                    ? ` › ${item.minor}`
+                                    : ""}
+                                </span>
+                              </div>
+                              <p className="font-extrabold text-[#4A3728] text-base">
+                                Q. {item.question}
+                              </p>
+                              <p className="text-sm font-bold text-[#543D29] whitespace-pre-line">
+                                {item.answer}
+                              </p>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    )}
                   </div>
                 ) : (
-                  filteredCases.map((item) => {
+                  searchedCases.map((item) => {
                     const isConfirmingDelete = deletingCaseId === item.id;
                     return (
                       <div
