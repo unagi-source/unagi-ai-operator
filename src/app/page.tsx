@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import Link from "next/link";
 import { db } from "@/lib/firebase";
 import {
@@ -11,6 +11,7 @@ import {
   deleteDoc,
   doc,
   query,
+  where,
   orderBy,
 } from "firebase/firestore";
 
@@ -346,9 +347,14 @@ export default function Home() {
     string | null
   >(null);
 
-  // データベース状態
-  const [cases, setCases] = useState<CaseItem[]>([]);
-  const [isLoadingCases, setIsLoadingCases] = useState<boolean>(true);
+  // データベース状態（大枠ごとのキャッシュ＋読み込み済み大枠管理）
+  const [casesByMajor, setCasesByMajor] = useState<Record<string, CaseItem[]>>(
+    {}
+  );
+  const [loadedMajors, setLoadedMajors] = useState<Record<string, boolean>>(
+    {}
+  );
+  const [loadingMajor, setLoadingMajor] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [dbError, setDbError] = useState<string | null>(null);
 
@@ -375,18 +381,25 @@ export default function Home() {
   const [learnAnswer, setLearnAnswer] = useState("");
   const [savedMessage, setSavedMessage] = useState(false);
 
-  // Firestoreから前例データを取得
-  const fetchCases = async () => {
-    setIsLoadingCases(true);
-    setDbError(null);
-    try {
-      const casesRef = collection(db, "cases");
-      const q = query(casesRef, orderBy("createdAt", "desc"));
-      const snapshot = await getDocs(q);
+  // 大枠単位でFirestoreから前例を取得（セッション内キャッシュあり）
+  const fetchCasesByMajor = useCallback(
+    async (major: string, forceRefresh = false) => {
+      if (!major) return;
+      if (!forceRefresh && loadedMajors[major]) {
+        return;
+      }
 
-      if (snapshot.empty) {
-        setCases([]);
-      } else {
+      setLoadingMajor(major);
+      setDbError(null);
+      try {
+        const casesRef = collection(db, "cases");
+        const q = query(
+          casesRef,
+          where("major", "==", major),
+          orderBy("createdAt", "desc")
+        );
+        const snapshot = await getDocs(q);
+
         const loaded: CaseItem[] = snapshot.docs.map((docSnap) => {
           const data = docSnap.data();
           const fallbackDate = data.createdAt
@@ -394,7 +407,7 @@ export default function Home() {
             : "";
           return {
             id: docSnap.id,
-            major: data.major || "",
+            major: data.major || major,
             minor: data.minor || "",
             subChoice: data.subChoice || "",
             question: data.question || "",
@@ -408,23 +421,22 @@ export default function Home() {
               : [],
           };
         });
-        setCases(loaded);
+
+        setCasesByMajor((prev) => ({ ...prev, [major]: loaded }));
+        setLoadedMajors((prev) => ({ ...prev, [major]: true }));
+      } catch (err) {
+        console.error("Firestore大枠読み込みエラー:", err);
+        setDbError(
+          `「${major}」の前例読み込みに失敗しました。Firestoreのインデックス設定や通信状況を確認してください。`
+        );
+      } finally {
+        setLoadingMajor((prev) => (prev === major ? null : prev));
       }
-    } catch (err) {
-      console.error("Firestore読み込みエラー:", err);
-      setDbError(
-        "データベースへの接続に失敗しました。.env.local の設定や Firestore のルールを確認してください。"
-      );
-    } finally {
-      setIsLoadingCases(false);
-    }
-  };
+    },
+    [loadedMajors]
+  );
 
-  useEffect(() => {
-    fetchCases();
-  }, []);
-
-  // トップに戻るリセット処理
+  // トップに戻るリセット処理（キャッシュは保持して再読込を節約）
   const resetToTop = () => {
     setSelectedMajor(null);
     setSelectedMinor(null);
@@ -438,7 +450,7 @@ export default function Home() {
     setDeletingCaseId(null);
   };
 
-  // 大枠選択時の遷移
+  // 大枠選択時の遷移＋その大枠のみ遅延取得
   const handleSelectMajor = (major: string) => {
     setSelectedMajor(major);
     setSelectedSubChoice(null);
@@ -453,6 +465,7 @@ export default function Home() {
       setSelectedMinor(null);
       setSelectedBranch(null);
     }
+    void fetchCasesByMajor(major);
   };
 
   // 中枠選択時の遷移
@@ -473,8 +486,16 @@ export default function Home() {
     Boolean(selectedMajor && selectedMinor) &&
     (!needsSubChoice || Boolean(selectedSubChoice));
 
+  const isCurrentMajorLoaded = selectedMajor
+    ? Boolean(loadedMajors[selectedMajor])
+    : false;
+  const isLoadingCurrentMajor =
+    Boolean(selectedMajor) && loadingMajor === selectedMajor;
+  const currentMajorCases = selectedMajor ? casesByMajor[selectedMajor] ?? [] : [];
+  const cachedAllCases = Object.values(casesByMajor).flat();
+
   // 選択中の大枠・中枠・（あれば）サブ選択に一致する前例を抽出
-  const filteredCases = cases.filter((c) => {
+  const filteredCases = currentMajorCases.filter((c) => {
     if (c.major !== selectedMajor) return false;
     if (INITIAL_CATEGORIES[selectedMajor || ""]?.noMinor) {
       return c.minor === selectedMajor || !c.minor;
@@ -496,7 +517,8 @@ export default function Home() {
     setDbError(null);
 
     try {
-      const targetCases = filteredCases.length > 0 ? filteredCases : cases;
+      const targetCases =
+        filteredCases.length > 0 ? filteredCases : cachedAllCases;
 
       const res = await fetch("/api/consult", {
         method: "POST",
@@ -560,7 +582,7 @@ export default function Home() {
     setMode("learn");
   };
 
-  // 学習データのFirestore保存（担当者・自動学習日を記録）
+  // 学習データのFirestore保存（担当者・自動学習日を記録＋該当大枠キャッシュを更新）
   const handleSaveLearn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!learnQuestion.trim() || !learnAnswer.trim() || isSaving) return;
@@ -598,7 +620,11 @@ export default function Home() {
       const docRef = await addDoc(collection(db, "cases"), newCaseData);
       const savedItem: CaseItem = { id: docRef.id, ...newCaseData };
 
-      setCases((prev) => [savedItem, ...prev]);
+      setCasesByMajor((prev) => ({
+        ...prev,
+        [learnMajor]: [savedItem, ...(prev[learnMajor] ?? [])],
+      }));
+      setLoadedMajors((prev) => ({ ...prev, [learnMajor]: true }));
       setLearnQuestion("");
       setLearnAnswer("");
       setSavedMessage(true);
@@ -619,7 +645,9 @@ export default function Home() {
     setDeletingCaseId(null);
     setEditingCase(item);
     setEditAppendText("");
-    setEditEditorName(item.assignee && item.assignee !== "未記入" ? item.assignee : "");
+    setEditEditorName(
+      item.assignee && item.assignee !== "未記入" ? item.assignee : ""
+    );
   };
 
   // 前例への追記を保存
@@ -657,8 +685,10 @@ export default function Home() {
         editHistory: updatedHistory,
       });
 
-      setCases((prev) =>
-        prev.map((c) =>
+      const targetMajor = editingCase.major;
+      setCasesByMajor((prev) => ({
+        ...prev,
+        [targetMajor]: (prev[targetMajor] ?? []).map((c) =>
           c.id === editingCase.id
             ? {
                 ...c,
@@ -667,8 +697,8 @@ export default function Home() {
                 editHistory: updatedHistory,
               }
             : c
-        )
-      );
+        ),
+      }));
 
       setEditingCase(null);
       setEditAppendText("");
@@ -682,15 +712,19 @@ export default function Home() {
   };
 
   // 前例の削除を実行
-  const handleConfirmDeleteCase = async (caseId: string) => {
+  const handleConfirmDeleteCase = async (item: CaseItem) => {
     if (isDeletingCase) return;
     setIsDeletingCase(true);
     setDbError(null);
 
     try {
-      await deleteDoc(doc(db, "cases", caseId));
-      setCases((prev) => prev.filter((c) => c.id !== caseId));
-      if (editingCase?.id === caseId) {
+      await deleteDoc(doc(db, "cases", item.id));
+      const targetMajor = item.major;
+      setCasesByMajor((prev) => ({
+        ...prev,
+        [targetMajor]: (prev[targetMajor] ?? []).filter((c) => c.id !== item.id),
+      }));
+      if (editingCase?.id === item.id) {
         setEditingCase(null);
       }
       setDeletingCaseId(null);
@@ -731,7 +765,10 @@ export default function Home() {
     ? "悲しむ"
     : savedMessage
     ? "喜ぶ"
-    : isLoadingCases || isAskingAI || isSaving || selectedBranch === "consult"
+    : isLoadingCurrentMajor ||
+      isAskingAI ||
+      isSaving ||
+      selectedBranch === "consult"
     ? "泳ぐ"
     : isSelectingBranch
     ? "考える"
@@ -749,7 +786,10 @@ export default function Home() {
     ? "sad"
     : savedMessage
     ? "happy"
-    : isLoadingCases || isAskingAI || isSaving || selectedBranch === "consult"
+    : isLoadingCurrentMajor ||
+      isAskingAI ||
+      isSaving ||
+      selectedBranch === "consult"
     ? "swim"
     : isSelectingBranch
     ? "think"
@@ -769,16 +809,16 @@ export default function Home() {
   );
 
   const bubbleMessage = dbError
-    ? "少々お待ちください。"
+    ? "ちょっと通信や設定でつまずいちゃったみたい。落ち着いて確認しようね。"
     : mode === "learn"
     ? savedMessage
-      ? "ばっちり覚えました！"
+      ? "ばっちり覚えられたよ！担当と学習日も一緒に残しておいたからね。"
       : "新しい対応ルールを覚えさせる画面だよ。担当者と日付も残してあとから見返しやすくしよう！"
     : selectedBranch === "cases"
-    ? isLoadingCases
-      ? "過去に同じようなケースがあったか確認します..."
+    ? isLoadingCurrentMajor
+      ? "選択した場面の前例を読み込み中だよ..."
       : filteredCases.length > 0
-      ? "似たケースの前例が見つかりました。"
+      ? "似たケースの前例が見つかったよ！追記や削除もここからできるからね。"
       : "まだ登録されていないみたい。必要ならAIに相談してみよう！"
     : selectedBranch === "consult"
     ? isAskingAI
@@ -799,7 +839,7 @@ export default function Home() {
       ? selectedMinor
       : selectedMajor
       ? selectedMajor
-      : "岡谷本店店舗前例帳";
+      : "現場サポート AI主任";
 
   return (
     <div
@@ -1067,9 +1107,11 @@ export default function Home() {
                       ① 前例を見る
                     </div>
                     <p className="text-base font-bold text-[#6E5239]">
-                      {isLoadingCases
-                        ? "データを読み込み中..."
-                        : `過去に同じようなケースがあったか確認します（登録件数：${filteredCases.length}件）`}
+                      {isLoadingCurrentMajor
+                        ? "選択した場面のデータを読み込み中..."
+                        : isCurrentMajorLoaded
+                        ? `過去に同じようなケースがあったか確認します（登録件数：${filteredCases.length}件・キャッシュ済み）`
+                        : "過去に同じようなケースがあったか確認します（開いたときに読み込みます）"}
                     </p>
                   </button>
 
@@ -1095,12 +1137,26 @@ export default function Home() {
                   <h2 className="text-xl font-extrabold text-[#5C412B]">
                     登録されている前例・対応方法
                   </h2>
-                  <button
-                    onClick={() => setSelectedBranch("consult")}
-                    className="text-base text-[#9A4E16] font-extrabold hover:underline shrink-0"
-                  >
-                    見つからないのでAIに聞く →
-                  </button>
+                  <div className="flex items-center gap-3">
+                    {selectedMajor && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void fetchCasesByMajor(selectedMajor, true)
+                        }
+                        disabled={isLoadingCurrentMajor}
+                        className="text-sm font-extrabold text-[#6E4B2A] bg-[#FFF9EE] hover:bg-[#F7E8D0] border-2 border-[#DEC39B] px-3 py-1.5 rounded-xl transition disabled:opacity-50"
+                      >
+                        {isLoadingCurrentMajor ? "更新中..." : "最新を再読込"}
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setSelectedBranch("consult")}
+                      className="text-base text-[#9A4E16] font-extrabold hover:underline shrink-0"
+                    >
+                      見つからないのでAIに聞く →
+                    </button>
+                  </div>
                 </div>
 
                 {/* 前例編集（追記）パネル */}
@@ -1138,7 +1194,7 @@ export default function Home() {
                           type="text"
                           value={editEditorName}
                           onChange={(e) => setEditEditorName(e.target.value)}
-                          placeholder="例：西澤 / 大杉"
+                          placeholder="例：ホールリーダー 佐藤 / 副店長"
                           className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-2.5 bg-white text-base font-bold text-[#4A3728]"
                         />
                       </div>
@@ -1173,16 +1229,18 @@ export default function Home() {
                           disabled={isUpdatingCase}
                           className="bg-[#E07A28] hover:bg-[#C86619] disabled:bg-[#DFC9AB] text-white font-extrabold px-5 py-2.5 rounded-2xl border-2 border-[#B35710] text-sm"
                         >
-                          {isUpdatingCase ? "追記を保存中..." : "履歴を残して追記する"}
+                          {isUpdatingCase
+                            ? "追記を保存中..."
+                            : "履歴を残して追記する"}
                         </button>
                       </div>
                     </form>
                   </div>
                 )}
 
-                {isLoadingCases ? (
+                {isLoadingCurrentMajor ? (
                   <div className="bg-[#FFFDF9] rounded-3xl p-8 text-center border-2 border-[#EAD8BE] text-base font-bold text-[#8B6B4F]">
-                    データベースから前例を読み込んでいます...
+                    選択した場面の前例を読み込んでいます...
                   </div>
                 ) : filteredCases.length === 0 ? (
                   <div className="bg-[#FFFDF9] rounded-3xl p-8 text-center border-2 border-[#EAD8BE]">
@@ -1266,10 +1324,12 @@ export default function Home() {
                               <button
                                 type="button"
                                 disabled={isDeletingCase}
-                                onClick={() => handleConfirmDeleteCase(item.id)}
+                                onClick={() => void handleConfirmDeleteCase(item)}
                                 className="bg-[#C9442B] hover:bg-[#A9341E] disabled:bg-[#E7A89C] text-white font-extrabold px-4 py-1.5 rounded-xl text-xs sm:text-sm"
                               >
-                                {isDeletingCase ? "削除中..." : "本当に削除する"}
+                                {isDeletingCase
+                                  ? "削除中..."
+                                  : "本当に削除する"}
                               </button>
                             </div>
                           </div>
@@ -1469,7 +1529,7 @@ export default function Home() {
                     type="text"
                     value={learnAssignee}
                     onChange={(e) => setLearnAssignee(e.target.value)}
-                    placeholder="例：西澤 / 山口"
+                    placeholder="例：店長 鈴木 / ホール 山田"
                     className="w-full border-2 border-[#DEC39B] rounded-2xl px-4 py-3 bg-white text-base font-bold text-[#4A3728]"
                   />
                 </div>
