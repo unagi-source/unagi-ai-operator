@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
+import { AiBusyError, generateReply } from "@/lib/generate-reply";
 import { checkAccess } from "@/lib/verify-id-token";
 
 type CasePayload = {
@@ -75,21 +76,22 @@ export async function POST(req: Request) {
     ].join("\n");
 
     const ai = new GoogleGenAI({ apiKey });
-    const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash-lite",
-      contents: prompt,
-      config: {
-        systemInstruction,
-      },
-    });
-
     const reply =
-      response.text?.trim() ||
+      (await generateReply(ai, prompt, systemInstruction)) ||
       "うまく回答を作成できませんでした。もう一度聞き方を変えて試してみてください。";
 
     return NextResponse.json({ reply });
   } catch (err) {
     console.error("Gemini API 呼び出しエラー:", err);
+    if (err instanceof AiBusyError) {
+      return NextResponse.json(
+        {
+          error:
+            "AIが混み合っています。1分ほど待ってからもう一度お試しください。お急ぎの場合は店長や責任者に確認してください。",
+        },
+        { status: 503 }
+      );
+    }
     const detail =
       err instanceof Error
         ? err.message
