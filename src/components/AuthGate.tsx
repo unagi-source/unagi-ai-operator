@@ -92,7 +92,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   return (
     <main className="min-h-screen bg-[#FFFDF9] text-[#4A3728] flex items-center justify-center px-6">
       <div className="w-full max-w-md bg-[#FFF9EE] border-2 border-[#EAD8BE] rounded-3xl p-8 text-center space-y-5">
-        <h1 className="text-2xl font-extrabold">現場サポート AI主任</h1>
+        <h1 className="text-2xl font-extrabold">前例記録アプリ</h1>
         {user === undefined ? (
           <p className="text-base font-bold">ログイン状態を確認中...</p>
         ) : user ? (
