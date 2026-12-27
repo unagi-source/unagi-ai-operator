@@ -1,4 +1,5 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
+import { getAuth } from "firebase/auth";
 import { getFirestore, initializeFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 
@@ -21,3 +22,6 @@ export const db =
       });
 
 export const storage = getStorage(app);
+
+// ブラウザでのみ使うため、呼び出し時に初期化する
+export const getFirebaseAuth = () => getAuth(app);

@@ -2,13 +2,13 @@
 
 import React, { useCallback, useState } from "react";
 import Link from "next/link";
-import { db } from "@/lib/firebase";
+import AuthGate from "@/components/AuthGate";
+import { db, getFirebaseAuth } from "@/lib/firebase";
 import {
   collection,
   getDocs,
   addDoc,
   updateDoc,
-  deleteDoc,
   doc,
   query,
   where,
@@ -327,7 +327,7 @@ const SOFT_ROUND_FONT_STYLE: React.CSSProperties = {
     '"Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "BIZ UDPGothic", sans-serif',
 };
 
-export default function Home() {
+function ManualApp() {
   // モード管理: "answer" (前例／答えるモード) | "learn" (学習モード)
   const [mode, setMode] = useState<"answer" | "learn">("answer");
 
@@ -363,14 +363,11 @@ export default function Home() {
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [dbError, setDbError] = useState<string | null>(null);
 
-  // 前例編集（追記）・削除用状態
+  // 前例編集（追記）用状態
   const [editingCase, setEditingCase] = useState<CaseItem | null>(null);
   const [editAppendText, setEditAppendText] = useState<string>("");
   const [editEditorName, setEditEditorName] = useState<string>("");
   const [isUpdatingCase, setIsUpdatingCase] = useState<boolean>(false);
-
-  const [deletingCaseId, setDeletingCaseId] = useState<string | null>(null);
-  const [isDeletingCase, setIsDeletingCase] = useState<boolean>(false);
 
   // 相談チャット用
   const [inputQuestion, setInputQuestion] = useState("");
@@ -454,7 +451,6 @@ export default function Home() {
     setChatHistory([]);
     setInputQuestion("");
     setEditingCase(null);
-    setDeletingCaseId(null);
   };
 
   // 大枠選択時の遷移＋その大枠のみ遅延取得
@@ -466,7 +462,6 @@ export default function Home() {
     setTappedDescriptionMinor(null);
     setHoveredMinor(null);
     setEditingCase(null);
-    setDeletingCaseId(null);
     if (INITIAL_CATEGORIES[major]?.noMinor) {
       setSelectedMinor(major);
       setSelectedBranch(null);
@@ -486,7 +481,6 @@ export default function Home() {
     setSelectedSubChoice(null);
     setSelectedBranch(null);
     setEditingCase(null);
-    setDeletingCaseId(null);
   };
 
   const activeMinorItem = findMinorItem(selectedMajor, selectedMinor);
@@ -565,9 +559,17 @@ export default function Home() {
           ? filteredCases
           : cachedAllCases;
 
+      const idToken = await getFirebaseAuth().currentUser?.getIdToken();
+      if (!idToken) {
+        throw new Error("ログインが切れています。もう一度ログインしてください。");
+      }
+
       const res = await fetch("/api/consult", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
         body: JSON.stringify({
           question: currentQuestion,
           major: selectedMajor,
@@ -687,7 +689,6 @@ export default function Home() {
 
   // 前例編集（追記＋履歴保存）を開く
   const handleOpenEditCase = (item: CaseItem) => {
-    setDeletingCaseId(null);
     setEditingCase(item);
     setEditAppendText("");
     setEditEditorName(
@@ -753,31 +754,6 @@ export default function Home() {
       setDbError("前例の追記保存に失敗しました。通信状況を確認してください。");
     } finally {
       setIsUpdatingCase(false);
-    }
-  };
-
-  // 前例の削除を実行
-  const handleConfirmDeleteCase = async (item: CaseItem) => {
-    if (isDeletingCase) return;
-    setIsDeletingCase(true);
-    setDbError(null);
-
-    try {
-      await deleteDoc(doc(db, "cases", item.id));
-      const targetMajor = item.major;
-      setCasesByMajor((prev) => ({
-        ...prev,
-        [targetMajor]: (prev[targetMajor] ?? []).filter((c) => c.id !== item.id),
-      }));
-      if (editingCase?.id === item.id) {
-        setEditingCase(null);
-      }
-      setDeletingCaseId(null);
-    } catch (err) {
-      console.error("前例削除エラー:", err);
-      setDbError("前例の削除に失敗しました。通信状況を確認してください。");
-    } finally {
-      setIsDeletingCase(false);
     }
   };
 
@@ -1195,7 +1171,7 @@ export default function Home() {
               </div>
             )}
 
-            {/* STEP 4-A: 前例一覧（＋大枠内検索・担当者・学習日・前例編集[追記/削除]） */}
+            {/* STEP 4-A: 前例一覧（＋大枠内検索・担当者・学習日・前例編集[追記]） */}
             {selectedBranch === "cases" && (
               <div className="space-y-5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -1406,7 +1382,6 @@ export default function Home() {
                   </div>
                 ) : (
                   searchedCases.map((item) => {
-                    const isConfirmingDelete = deletingCaseId === item.id;
                     return (
                       <div
                         key={item.id}
@@ -1434,7 +1409,7 @@ export default function Home() {
                             )}
                           </div>
 
-                          {/* 前例編集（編集・削除）ボタン */}
+                          {/* 前例編集（追記）ボタン */}
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
@@ -1443,47 +1418,8 @@ export default function Home() {
                             >
                               編集（追記）
                             </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setDeletingCaseId((prev) =>
-                                  prev === item.id ? null : item.id
-                                )
-                              }
-                              className="text-xs sm:text-sm font-extrabold text-[#9E3B28] bg-[#FFF0EC] hover:bg-[#FFE0D8] border-2 border-[#F3B7A8] px-3 py-1.5 rounded-xl transition"
-                            >
-                              削除
-                            </button>
                           </div>
                         </div>
-
-                        {/* 削除確認ステップ */}
-                        {isConfirmingDelete && (
-                          <div className="bg-[#FFF0EC] border-2 border-[#F3B7A8] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                            <p className="text-sm font-extrabold text-[#9E3B28]">
-                              本当にこの前例を削除しますか？削除すると元に戻せません。
-                            </p>
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setDeletingCaseId(null)}
-                                className="bg-white hover:bg-[#FFF9EE] text-[#5C412B] font-extrabold px-3.5 py-1.5 rounded-xl border border-[#DEC39B] text-xs sm:text-sm"
-                              >
-                                やめる
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isDeletingCase}
-                                onClick={() => void handleConfirmDeleteCase(item)}
-                                className="bg-[#C9442B] hover:bg-[#A9341E] disabled:bg-[#E7A89C] text-white font-extrabold px-4 py-1.5 rounded-xl text-xs sm:text-sm"
-                              >
-                                {isDeletingCase
-                                  ? "削除中..."
-                                  : "本当に削除する"}
-                              </button>
-                            </div>
-                          </div>
-                        )}
 
                         <p className="font-extrabold text-[#4A3728] text-lg">
                           Q. {item.question}
@@ -1776,5 +1712,13 @@ export default function Home() {
         </div>
       </footer>
     </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <AuthGate>
+      <ManualApp />
+    </AuthGate>
   );
 }

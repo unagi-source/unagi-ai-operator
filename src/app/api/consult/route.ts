@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
+import { checkAccess } from "@/lib/verify-id-token";
 
 type CasePayload = {
   major?: string;
@@ -10,6 +11,20 @@ type CasePayload = {
 
 export async function POST(req: Request) {
   try {
+    const access = await checkAccess(req);
+    if (access === "unauthenticated") {
+      return NextResponse.json(
+        { error: "ログインが必要です。もう一度ログインしてください。" },
+        { status: 401 }
+      );
+    }
+    if (access === "forbidden") {
+      return NextResponse.json(
+        { error: "このアカウントでは利用できません。" },
+        { status: 403 }
+      );
+    }
+
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
